@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ThemeToggle } from '~/components/ThemeToggle';
 import { useColorScheme, useInitialAndroidBarSync } from '~/lib/useColorScheme';
+import { useSessionSync } from '~/lib/useSessionSync';
 import { NAV_THEME } from '~/theme';
 
 export {
@@ -19,6 +20,7 @@ export {
 
 export default function RootLayout() {
   useInitialAndroidBarSync();
+  useSessionSync();
   const { colorScheme, isDarkColorScheme } = useColorScheme();
 
   return (
