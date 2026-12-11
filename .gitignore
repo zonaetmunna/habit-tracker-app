@@ -26,3 +26,5 @@ android
 # pnpm is the package manager; pnpm-lock.yaml is the only lockfile
 package-lock.json
 yarn.lock
+supabase/.temp/
+supabase/.branches/
