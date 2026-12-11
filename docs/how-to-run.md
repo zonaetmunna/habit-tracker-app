@@ -97,6 +97,7 @@ pnpm exec supabase stop
 - **`inbucket in supabase/config.toml is no longer supported`**: Supabase CLI 3 renamed the section to `[local_smtp]`. Use the CLI from `pnpm exec`, which matches the config.
 - **Metro: `Unable to resolve module react-native-css-interop/jsx-runtime`**: node_modules was installed with pnpm's isolated layout. `pnpm-workspace.yaml` sets `nodeLinker: hoisted`; delete `node_modules` and run `pnpm install` again.
 - **Metro: `TreeFS: Could not add directory ... already exists in the file map`**: stale Metro cache after the node_modules layout changed. Run `npx expo export --clear` (or `pnpm dev --clear`).
+- **Metro: `Unable to resolve module /some/other/checkout/node_modules/...`**: Metro's cache in the system temp folder is shared between checkouts of the repo. Build once with `pnpm build --clear`.
 - **expo-doctor: `Multiple lock files detected`**: a `package-lock.json` is lying around. pnpm is the package manager; delete it. `npx expo install` also falls back to npm while that file exists.
 - **`pnpm test:db` fails on row counts**: tests only look at their own fixed user ids, but an old copy of the tests may count users made by `pnpm smoke`. Run `pnpm exec supabase db reset`.
 - **`supabase start` fails with a Docker error**: Docker isn't running, or ports 15430-15439 are taken by another stack. Run `pnpm exec supabase stop --all` and try again.
