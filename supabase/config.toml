@@ -1,17 +1,20 @@
 # Supabase CLI settings for local development (`supabase start`).
-project_id = "habit-tracker-app"
+project_id = "v2-habit"
 
 [api]
 enabled = true
-port = 54321
+port = 15431
 schemas = ["public", "graphql_public"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 
 [db]
-port = 54322
-shadow_port = 54320
+port = 15432
+shadow_port = 15433
 major_version = 15
+
+[db.pooler]
+port = 15435
 
 [db.seed]
 enabled = false
@@ -21,7 +24,15 @@ enabled = true
 
 [studio]
 enabled = true
-port = 54323
+port = 15434
+api_url = "http://127.0.0.1:15431"
+
+[local_smtp]
+port = 15436
+
+[analytics]
+enabled = false
+port = 15439
 
 [storage]
 enabled = true
@@ -30,7 +41,7 @@ file_size_limit = "5MiB"
 [auth]
 enabled = true
 site_url = "habit-tracker://"
-additional_redirect_urls = ["habit-tracker://reset-password", "habittracker://reset-password"]
+additional_redirect_urls = ["habit-tracker://reset-password"]
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
 enable_signup = true
@@ -43,6 +54,7 @@ enable_confirmations = false
 enabled = true
 policy = "per_worker"
 deno_version = 2
+inspector_port = 15430
 
 [functions.send-reminders]
 # The function checks for the service role key itself.
