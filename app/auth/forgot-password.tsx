@@ -24,7 +24,7 @@ export default function ForgotPasswordScreen() {
     try {
       await resetPassword(email);
       setIsSubmitted(true);
-    } catch (error) {
+    } catch {
       Alert.alert(
         'Reset Password Failed',
         'An error occurred while attempting to reset your password. Please try again.'

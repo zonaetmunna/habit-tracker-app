@@ -9,7 +9,7 @@ import { useUserStore } from '~/store/userStore';
 
 export default function RegisterScreen() {
   const router = useRouter();
-  const { register, isLoading, error, clearError } = useUserStore();
+  const { register, isLoading, clearError } = useUserStore();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -41,9 +41,11 @@ export default function RegisterScreen() {
       Alert.alert('Registration Successful', 'Please check your email to verify your account', [
         { text: 'OK', onPress: () => router.replace('./login') },
       ]);
-    } catch (err) {
-      // Error is handled in the store, but we can provide additional feedback
-      Alert.alert('Registration Failed', error || 'An error occurred during registration');
+    } catch (error) {
+      Alert.alert(
+        'Registration Failed',
+        error instanceof Error ? error.message : 'An error occurred during registration'
+      );
     }
   };
 

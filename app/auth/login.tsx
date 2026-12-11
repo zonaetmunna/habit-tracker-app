@@ -9,7 +9,7 @@ import { useUserStore } from '~/store/userStore';
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { login, isLoading, error, clearError } = useUserStore();
+  const { login, isLoading } = useUserStore();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,9 +23,11 @@ export default function LoginScreen() {
     try {
       await login(email, password);
       router.replace('/');
-    } catch (err) {
-      // Error is already handled in the store
-      Alert.alert('Login Failed', error || 'Please check your credentials and try again');
+    } catch (error) {
+      Alert.alert(
+        'Login Failed',
+        error instanceof Error ? error.message : 'Please check your credentials and try again'
+      );
     }
   };
 
