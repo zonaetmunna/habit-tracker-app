@@ -45,7 +45,7 @@ export const signOut = async () => {
  */
 export const resetPassword = async (email: string) => {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: 'habittracker://reset-password',
+    redirectTo: 'habit-tracker://reset-password',
   });
 
   if (error) throw error;

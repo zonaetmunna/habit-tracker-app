@@ -127,7 +127,7 @@ describe('auth-utils', () => {
       await resetPassword('test@example.com');
 
       expect(supabase.auth.resetPasswordForEmail).toHaveBeenCalledWith('test@example.com', {
-        redirectTo: 'habittracker://reset-password',
+        redirectTo: 'habit-tracker://reset-password',
       });
     });
 
