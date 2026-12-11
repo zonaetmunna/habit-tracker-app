@@ -38,7 +38,7 @@ MIT
 
 ## Versions
 
-| Version | Stack | Where |
-|---|---|---|
-| v1 | Expo + Supabase client only | tag `v1.0.0` |
-| v2 | Expo + Supabase schema: RLS, streaks view, realtime, Edge Function push reminders | branch `v2` (becomes `main`, tag `v2.0.0`) |
+| Version | Stack                                                                             | Where                |
+| ------- | --------------------------------------------------------------------------------- | -------------------- |
+| v1      | Expo + Supabase client only                                                       | tag `v1.0.0`         |
+| v2      | Expo + Supabase schema: RLS, streaks view, realtime, Edge Function push reminders | `main`, tag `v2.0.0` |
