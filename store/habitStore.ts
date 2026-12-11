@@ -197,46 +197,16 @@ export const useHabitStore = create<HabitState>((set, get) => ({
     try {
       set({ isLoading: true, error: null });
 
-      // Check if a log already exists for this habit and date
-      const { data: existingLogs } = await supabase
+      // One row per habit and day: a second toggle updates the same row.
+      const { data, error } = await supabase
         .from('habit_logs')
-        .select('*')
-        .eq('habit_id', habitId)
-        .eq('date', date)
-        .maybeSingle();
+        .upsert({ habit_id: habitId, date, completed }, { onConflict: 'habit_id,date' })
+        .select()
+        .single();
 
-      let result;
+      if (error) throw error;
 
-      if (existingLogs) {
-        // Update existing log
-        const { data, error } = await supabase
-          .from('habit_logs')
-          .update({ completed })
-          .eq('id', existingLogs.id)
-          .select()
-          .single();
-
-        if (error) throw error;
-        result = data;
-      } else {
-        // Create new log
-        const { data, error } = await supabase
-          .from('habit_logs')
-          .insert([
-            {
-              habit_id: habitId,
-              date,
-              completed,
-            },
-          ])
-          .select()
-          .single();
-
-        if (error) throw error;
-        result = data;
-      }
-
-      const logEntry = result as HabitLog;
+      const logEntry = data as HabitLog;
 
       // Update local state
       set((state) => {
