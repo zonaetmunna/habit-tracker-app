@@ -1,9 +1,4 @@
-import {
-    resetPassword,
-    signIn,
-    signOut,
-    signUp
-} from '../auth-utils';
+import { resetPassword, signIn, signOut, signUp } from '../auth-utils';
 import { supabase } from '../supabase';
 
 // Mock the supabase client
