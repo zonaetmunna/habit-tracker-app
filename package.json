@@ -97,5 +97,6 @@
         "listUnknownPackages": false
       }
     }
-  }
+  },
+  "packageManager": "pnpm@12.26.0"
 }
