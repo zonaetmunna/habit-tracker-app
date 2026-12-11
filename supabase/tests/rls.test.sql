@@ -15,7 +15,7 @@ insert into public.habit_logs (id, habit_id, user_id, date, completed) values
   ('aaaaaaaa-1111-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', '2026-01-02', true),
   ('bbbbbbbb-1111-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', '2026-01-01', true);
 
-select is((select count(*)::integer from public.profiles), 2, 'sign up creates a profile per user');
+select is((select count(*)::integer from public.profiles where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222')), 2, 'sign up creates a profile per user');
 
 -- Signed out
 set local role anon;
@@ -29,7 +29,10 @@ set local request.jwt.claims = '{"sub": "11111111-1111-1111-1111-111111111111", 
 select results_eq('select title from public.habits', array['Read'], 'Alice sees only her habits');
 select results_eq('select count(*)::integer from public.habit_logs', array[1], 'Alice sees only her logs');
 select results_eq('select username from public.profiles', array['user_11111111'], 'Alice sees only her profile');
-select results_eq('select count(*)::integer from public.leaderboard', array[2], 'the leaderboard lists every user');
+select results_eq(
+  $$select count(*)::integer from public.leaderboard where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222')$$,
+  array[2], 'the leaderboard lists other users'
+);
 
 select lives_ok(
   $$insert into public.habits (title, frequency) values ('Stretch', '{Mon}')$$,

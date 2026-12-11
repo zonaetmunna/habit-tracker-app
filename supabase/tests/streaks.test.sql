@@ -98,17 +98,17 @@ select is_empty(
 
 -- Check-ins drive xp and the profile streak through the trigger
 reset role;
-select is((select xp from public.profiles), 230, 'each completed check-in is worth 10 xp');
-select is((select current_streak from public.profiles), 4, 'profile streak is the best current habit streak');
+select is((select xp from public.profiles where id = '11111111-1111-1111-1111-111111111111'), 230, 'each completed check-in is worth 10 xp');
+select is((select current_streak from public.profiles where id = '11111111-1111-1111-1111-111111111111'), 4, 'profile streak is the best current habit streak');
 
 update public.habit_logs set completed = false
 where habit_id = '00000000-0000-0000-0000-00000000000a' and date = (select today from t);
-select is((select xp from public.profiles), 220, 'unticking takes the 10 xp back');
+select is((select xp from public.profiles where id = '11111111-1111-1111-1111-111111111111'), 220, 'unticking takes the 10 xp back');
 
 update public.habit_logs set completed = true
 where habit_id = '00000000-0000-0000-0000-00000000000f' and date = (select today from t);
-select is((select xp from public.profiles), 230, 'ticking an open day adds xp');
-select is((select level from public.profiles), 2, 'level follows xp');
+select is((select xp from public.profiles where id = '11111111-1111-1111-1111-111111111111'), 230, 'ticking an open day adds xp');
+select is((select level from public.profiles where id = '11111111-1111-1111-1111-111111111111'), 2, 'level follows xp');
 
 select * from finish();
 rollback;
