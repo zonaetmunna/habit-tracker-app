@@ -33,7 +33,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check --node-modules-dir=none send-reminders/index.ts
+      - run: deno check --no-lock --node-modules-dir=none send-reminders/index.ts
         working-directory: supabase/functions
 
   database:
