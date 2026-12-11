@@ -60,7 +60,7 @@ pnpm test:db       # pgTAP: row security, streaks view, xp trigger, due reminder
 pnpm smoke         # signs up two users through the API, checks in, reads streaks, checks isolation
 npx expo-doctor
 pnpm build         # expo export for android, ios and web into dist/
-cd supabase/functions && npx deno@2 check --node-modules-dir=none send-reminders/index.ts
+cd supabase/functions && npx deno@2 check --no-lock --node-modules-dir=none send-reminders/index.ts
 ```
 
 ## App
