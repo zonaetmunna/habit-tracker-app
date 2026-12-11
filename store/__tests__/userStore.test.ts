@@ -1,13 +1,11 @@
 import * as authUtils from '../../lib/auth-utils';
-import { getCurrentUser, supabase } from '../../lib/supabase';
+import { getCurrentUser, supabase, type User } from '../../lib/supabase';
 import { useUserStore } from '../userStore';
 
-// Mock the auth utility functions and supabase client
 jest.mock('../../lib/auth-utils', () => ({
   signIn: jest.fn(),
   signOut: jest.fn(),
   signUp: jest.fn(),
-  getSession: jest.fn(),
 }));
 
 jest.mock('../../lib/supabase', () => ({
@@ -16,250 +14,138 @@ jest.mock('../../lib/supabase', () => ({
       getSession: jest.fn(),
       onAuthStateChange: jest.fn(),
     },
-    from: jest.fn().mockReturnThis(),
-    update: jest.fn().mockReturnThis(),
-    eq: jest.fn().mockReturnThis(),
-    select: jest.fn().mockReturnThis(),
-    single: jest.fn(),
   },
   getCurrentUser: jest.fn(),
-  User: {},
 }));
+
+const profile: User = {
+  id: '123',
+  username: 'testuser',
+  email: 'test@example.com',
+  xp: 0,
+  level: 1,
+  current_streak: 0,
+  longest_streak: 0,
+  timezone: 'UTC',
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+};
+
+const state = () => useUserStore.getState();
 
 describe('userStore', () => {
   beforeEach(() => {
-    // Clear all mocks
     jest.clearAllMocks();
-
-    // Reset the store to initial state
-    const store = useUserStore.getState();
-    store.user = null;
-    store.isLoading = false;
-    store.error = null;
-    store.isAuthenticated = false;
+    useUserStore.setState({ user: null, isLoading: false, error: null, isAuthenticated: false });
   });
 
   describe('initialize', () => {
-    it('should initialize the user state from session when user is authenticated', async () => {
-      // Mock session response
+    it('loads the profile when a session exists', async () => {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: { user: { id: '123' } } },
         error: null,
       });
+      (getCurrentUser as jest.Mock).mockResolvedValue(profile);
 
-      // Mock getCurrentUser
-      (getCurrentUser as jest.Mock).mockResolvedValue({
-        id: '123',
-        username: 'testuser',
-        email: 'test@example.com',
-        avatar_url: 'https://example.com/avatar.jpg',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        xp: 0,
-        level: 1,
-        current_streak: 0,
-        longest_streak: 0,
+      await state().initialize();
+
+      expect(state()).toMatchObject({
+        user: profile,
+        isAuthenticated: true,
+        isLoading: false,
+        error: null,
       });
-
-      const store = useUserStore.getState();
-      await store.initialize();
-
-      expect(store.isAuthenticated).toBe(true);
-      expect(store.user).toEqual({
-        id: '123',
-        username: 'testuser',
-        email: 'test@example.com',
-        avatar_url: 'https://example.com/avatar.jpg',
-        created_at: expect.any(String),
-        updated_at: expect.any(String),
-        xp: 0,
-        level: 1,
-        current_streak: 0,
-        longest_streak: 0,
-      });
-      expect(store.isLoading).toBe(false);
-      expect(store.error).toBeNull();
     });
 
-    it('should set user as unauthenticated when no session exists', async () => {
-      // Mock session response with no session
+    it('stays signed out without a session', async () => {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: null },
         error: null,
       });
 
-      const store = useUserStore.getState();
-      await store.initialize();
+      await state().initialize();
 
-      expect(store.isAuthenticated).toBe(false);
-      expect(store.user).toBeNull();
-      expect(store.isLoading).toBe(false);
-      expect(store.error).toBeNull();
+      expect(state()).toMatchObject({ user: null, isAuthenticated: false, isLoading: false });
     });
 
-    it('should handle errors during initialization', async () => {
-      // Mock error response
+    it('keeps the error when the session cannot be read', async () => {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: null },
         error: new Error('Initialization error'),
       });
 
-      const store = useUserStore.getState();
-      await store.initialize();
+      await state().initialize();
 
-      expect(store.isAuthenticated).toBe(false);
-      expect(store.user).toBeNull();
-      expect(store.isLoading).toBe(false);
-      expect(store.error).toBe('Initialization error');
+      expect(state()).toMatchObject({
+        user: null,
+        isAuthenticated: false,
+        isLoading: false,
+        error: 'Initialization error',
+      });
     });
   });
 
   describe('login', () => {
-    it('should set loading state and call signIn', async () => {
-      // Mock successful login
-      (authUtils.signIn as jest.Mock).mockResolvedValue({
-        user: { id: '123' },
-        session: {},
-      });
+    it('signs in and clears the loading flag', async () => {
+      (authUtils.signIn as jest.Mock).mockResolvedValue({ user: { id: '123' }, session: {} });
 
-      const store = useUserStore.getState();
+      await state().login('test@example.com', 'password123');
 
-      // Start with no loading or error
-      expect(store.isLoading).toBe(false);
-      expect(store.error).toBeNull();
-
-      // Call login
-      await store.login('test@example.com', 'password123');
-
-      // Check that signIn was called with the right parameters
       expect(authUtils.signIn).toHaveBeenCalledWith('test@example.com', 'password123');
-
-      // The authentication state will be updated by the auth state listener,
-      // but for now we're just testing that loading state is managed correctly
-      expect(store.isLoading).toBe(false);
-      expect(store.error).toBeNull();
+      expect(state()).toMatchObject({ isLoading: false, error: null });
     });
 
-    it('should handle login errors', async () => {
-      // Mock login error
-      const loginError = new Error('Invalid credentials');
-      (authUtils.signIn as jest.Mock).mockRejectedValue(loginError);
+    it('stores the error and rethrows', async () => {
+      (authUtils.signIn as jest.Mock).mockRejectedValue(new Error('Invalid credentials'));
 
-      const store = useUserStore.getState();
-
-      // Try to login and expect it to throw
-      await expect(store.login('test@example.com', 'wrong_password')).rejects.toThrow(
+      await expect(state().login('test@example.com', 'wrong')).rejects.toThrow(
         'Invalid credentials'
       );
-
-      // Check error state
-      expect(store.isLoading).toBe(false);
-      expect(store.error).toBe('Invalid credentials');
+      expect(state()).toMatchObject({ isLoading: false, error: 'Invalid credentials' });
     });
   });
 
   describe('register', () => {
-    it('should call signUp with email and password', async () => {
-      // Mock successful registration
-      (authUtils.signUp as jest.Mock).mockResolvedValue({
-        user: { id: '123' },
-        session: null, // No session returned for signup that requires email confirmation
-      });
+    it('passes the name through to sign up', async () => {
+      (authUtils.signUp as jest.Mock).mockResolvedValue({ user: { id: '123' }, session: null });
 
-      const store = useUserStore.getState();
-
-      await store.register('test@example.com', 'password123');
-
-      expect(authUtils.signUp).toHaveBeenCalledWith('test@example.com', 'password123', undefined);
-      expect(store.isLoading).toBe(false);
-      expect(store.error).toBeNull();
-      // User should still be null after registration as email confirmation is required
-      expect(store.isAuthenticated).toBe(false);
-    });
-
-    it('should include name when provided', async () => {
-      // Mock successful registration
-      (authUtils.signUp as jest.Mock).mockResolvedValue({
-        user: { id: '123' },
-        session: null,
-      });
-
-      const store = useUserStore.getState();
-
-      await store.register('test@example.com', 'password123', 'John Doe');
+      await state().register('test@example.com', 'password123', 'John Doe');
 
       expect(authUtils.signUp).toHaveBeenCalledWith('test@example.com', 'password123', 'John Doe');
+      expect(state()).toMatchObject({ isLoading: false, error: null, isAuthenticated: false });
     });
 
-    it('should handle registration errors', async () => {
-      // Mock registration error
-      const registerError = new Error('Email already in use');
-      (authUtils.signUp as jest.Mock).mockRejectedValue(registerError);
+    it('stores the error and rethrows', async () => {
+      (authUtils.signUp as jest.Mock).mockRejectedValue(new Error('Email already in use'));
 
-      const store = useUserStore.getState();
-
-      await expect(store.register('existing@example.com', 'password123')).rejects.toThrow(
+      await expect(state().register('existing@example.com', 'password123')).rejects.toThrow(
         'Email already in use'
       );
-
-      expect(store.isLoading).toBe(false);
-      expect(store.error).toBe('Email already in use');
+      expect(state()).toMatchObject({ isLoading: false, error: 'Email already in use' });
     });
   });
 
   describe('logout', () => {
-    it('should call signOut and update state', async () => {
-      // Mock successful logout
+    it('signs out', async () => {
       (authUtils.signOut as jest.Mock).mockResolvedValue(undefined);
 
-      const store = useUserStore.getState();
-      // Manually set authenticated state for testing
-      store.isAuthenticated = true;
-      store.user = {
-        id: '123',
-        username: 'testuser',
-        email: 'test@example.com',
-        avatar_url: 'https://example.com/avatar.jpg',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        xp: 0,
-        level: 1,
-        current_streak: 0,
-        longest_streak: 0,
-      };
-
-      await store.logout();
+      await state().logout();
 
       expect(authUtils.signOut).toHaveBeenCalled();
-      expect(store.isLoading).toBe(false);
-      // The actual user and isAuthenticated state will be updated by the auth state listener
+      expect(state().isLoading).toBe(false);
     });
 
-    it('should handle logout errors', async () => {
-      // Mock logout error
-      const logoutError = new Error('Logout failed');
-      (authUtils.signOut as jest.Mock).mockRejectedValue(logoutError);
+    it('stores the error and rethrows', async () => {
+      (authUtils.signOut as jest.Mock).mockRejectedValue(new Error('Logout failed'));
 
-      const store = useUserStore.getState();
-
-      await expect(store.logout()).rejects.toThrow('Logout failed');
-
-      expect(store.isLoading).toBe(false);
-      expect(store.error).toBe('Logout failed');
+      await expect(state().logout()).rejects.toThrow('Logout failed');
+      expect(state()).toMatchObject({ isLoading: false, error: 'Logout failed' });
     });
   });
 
-  describe('clearError', () => {
-    it('should clear the error state', () => {
-      const store = useUserStore.getState();
-      // Set an error
-      store.error = 'Some error';
-
-      store.clearError();
-
-      expect(store.error).toBeNull();
-    });
+  it('clearError resets the error', () => {
+    useUserStore.setState({ error: 'Some error' });
+    state().clearError();
+    expect(state().error).toBeNull();
   });
-
-  // Add more tests for updateUser and other functions as needed
 });

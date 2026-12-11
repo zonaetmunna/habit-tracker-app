@@ -29,8 +29,8 @@ export const useUserStore = create<UserState>((set, get) => ({
     try {
       set({ isLoading: true, error: null });
 
-      // Get the current session
-      const { data } = await supabase.auth.getSession();
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error;
 
       if (data.session) {
         // User is authenticated, get profile data
@@ -49,12 +49,14 @@ export const useUserStore = create<UserState>((set, get) => ({
         });
       }
 
-      // Set up auth state change listener
-      supabase.auth.onAuthStateChange(async (event, session) => {
+      // Supabase calls awaited inside this callback deadlock the auth client,
+      // so the profile fetch runs after the callback returns.
+      supabase.auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_IN' && session) {
-          // User signed in, fetch profile data
-          const user = await getCurrentUser();
-          set({ user, isAuthenticated: true });
+          setTimeout(async () => {
+            const user = await getCurrentUser();
+            set({ user, isAuthenticated: true, isLoading: false });
+          }, 0);
         } else if (event === 'SIGNED_OUT') {
           // User signed out
           set({ user: null, isAuthenticated: false });
@@ -77,7 +79,8 @@ export const useUserStore = create<UserState>((set, get) => ({
 
       await signIn(email, password);
 
-      // Auth state change listener will update the user state
+      // The auth state listener fills in the user.
+      set({ isLoading: false });
     } catch (error) {
       set({
         error: error instanceof Error ? error.message : 'Login failed',
