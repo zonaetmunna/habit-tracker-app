@@ -2,36 +2,26 @@
 
 A mobile application that helps users build and track daily habits while competing with others through a global leaderboard system based on streaks and XP.
 
-## 📱 Features
+## Features
 
-- **🎯 Habit Management**: Create, customize and track daily habits
-- **📅 Daily Tracker**: Check off your habits and build streaks
-- **📊 Progress Analytics**: Visual charts of your progress over time
-- **🏆 Leaderboard**: Compete with others and climb the ranks
-- **👤 User Profiles**: Personalize your experience
-- **🌙 Dark Mode**: Easy on the eyes at night
-- **🔔 Reminders**: Never forget your habits
+Habits on a weekly schedule, daily check-ins, streaks counted in scheduled days, xp and levels, a leaderboard view and push reminders at local time. Postgres row security keeps each user's data private. What is done and what is planned: [docs/features.md](./docs/features.md).
 
-## 🚀 Quick Start
+## Quick start
 
 ```bash
-# Local Supabase (needs Docker and the Supabase CLI)
-supabase start
-supabase db reset                       # applies supabase/migrations
-supabase functions deploy send-reminders
-
-# App
 pnpm install
-pnpm start
+pnpm exec supabase start        # local Supabase in Docker, API on http://127.0.0.1:15431
+pnpm exec supabase status       # copy the API URL and anon key into .env (see .env.example)
+pnpm dev
 ```
 
-Copy `.env.example` to `.env` and fill in the URL and anon key that `supabase start` prints.
+Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db`, `pnpm smoke`, `pnpm build`.
 Setup details and troubleshooting: [docs/how-to-run.md](./docs/how-to-run.md).
-Architecture: [docs/architecture.md](./docs/architecture.md). Feature status: [docs/features.md](./docs/features.md).
+Architecture: [docs/architecture.md](./docs/architecture.md).
 
-## 📖 Documentation
+## Documentation
 
-For comprehensive documentation, please see the [documentation folder](./docs/):
+The pages below are the original v1 plan; [docs/index.md](./docs/index.md) says which docs describe the code as it runs today.
 
 - [Project Overview](./docs/project-overview.md)
 - [Technical Architecture](./docs/technical-architecture.md)
@@ -42,7 +32,7 @@ For comprehensive documentation, please see the [documentation folder](./docs/):
 - [API Documentation](./docs/api-documentation.md)
 - [Changelog](./docs/changelog.md)
 
-## 📝 License
+## License
 
 MIT
 

@@ -2,6 +2,8 @@
 
 Welcome to the Habit Tracker App documentation. This index provides links to all documentation resources for the project.
 
+What runs today is in [how-to-run.md](./how-to-run.md), [architecture.md](./architecture.md) and [features.md](./features.md). The other pages are the original v1 plan; where they differ, `supabase/migrations` is the source of truth for the schema and RLS.
+
 ## 📚 Project Overview
 
 - [Project Overview](./project-overview.md) - Introduction to the app and its purpose
