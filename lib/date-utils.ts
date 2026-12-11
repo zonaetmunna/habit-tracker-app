@@ -6,7 +6,17 @@
  * Format a date as YYYY-MM-DD
  */
 export const formatDate = (date: Date): string => {
-  return date.toISOString().split('T')[0];
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+};
+
+/**
+ * Parse a YYYY-MM-DD string as a local date (new Date('YYYY-MM-DD') would be UTC midnight)
+ */
+export const parseDate = (date: string): Date => {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year, month - 1, day);
 };
 
 /**
@@ -63,45 +73,19 @@ export const isHabitScheduledForDate = (frequency: string[], date: Date): boolea
 };
 
 /**
- * Calculate a streak count from habit logs
+ * Count consecutive completed days, ending at the most recent completed log
  */
 export const getStreakCount = (logs: { date: string; completed: boolean }[]): number => {
-  if (!logs.length) return 0;
+  const completedDates = new Set(logs.filter((log) => log.completed).map((log) => log.date));
+  if (completedDates.size === 0) return 0;
 
-  // Sort logs by date in descending order (newest first)
-  const sortedLogs = [...logs].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-  );
-
-  // Start counting streak from most recent completed log
+  const mostRecent = [...completedDates].sort().at(-1)!;
+  const expectedDate = parseDate(mostRecent);
   let streak = 0;
-  const currentDate = new Date();
-  let expectedDate = new Date(currentDate);
 
-  // Find the most recent completed log
-  const mostRecentCompletedLog = sortedLogs.find((log) => log.completed);
-
-  if (!mostRecentCompletedLog) return 0;
-
-  // Start with the date of the most recent completed log
-  expectedDate = new Date(mostRecentCompletedLog.date);
-  streak = 1;
-
-  // Loop through the rest of the logs to count consecutive completed days
-  for (let i = 1; i < sortedLogs.length; i++) {
-    const log = sortedLogs[i];
-
-    // Move expected date back one day
+  while (completedDates.has(formatDate(expectedDate))) {
+    streak++;
     expectedDate.setDate(expectedDate.getDate() - 1);
-    const expectedDateString = formatDate(expectedDate);
-
-    // If this log is for the expected date and is completed, increment streak
-    if (log.date === expectedDateString && log.completed) {
-      streak++;
-    } else {
-      // Streak is broken
-      break;
-    }
   }
 
   return streak;

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { getDayOfWeek, parseDate } from '~/lib/date-utils';
 import { Habit, HabitLog, supabase } from '~/lib/supabase';
 
 interface HabitState {
@@ -266,9 +267,7 @@ export const useHabitStore = create<HabitState>((set, get) => ({
 
   // Get habits scheduled for a specific date
   getHabitsForDate: (date: string) => {
-    const dayOfWeek = new Date(date)
-      .toLocaleDateString('en-US', { weekday: 'short' })
-      .substring(0, 3);
+    const dayOfWeek = getDayOfWeek(parseDate(date));
     return get().habits.filter((habit) => habit.is_active && habit.frequency.includes(dayOfWeek));
   },
 
