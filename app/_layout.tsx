@@ -9,6 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ThemeToggle } from '~/components/ThemeToggle';
+import { useAuthGate } from '~/lib/useAuthGate';
 import { useColorScheme, useInitialAndroidBarSync } from '~/lib/useColorScheme';
 import { useSessionSync } from '~/lib/useSessionSync';
 import { NAV_THEME } from '~/theme';
@@ -21,6 +22,7 @@ export {
 export default function RootLayout() {
   useInitialAndroidBarSync();
   useSessionSync();
+  useAuthGate();
   const { colorScheme, isDarkColorScheme } = useColorScheme();
 
   return (
@@ -38,6 +40,7 @@ export default function RootLayout() {
             <NavThemeProvider value={NAV_THEME[colorScheme]}>
               <Stack screenOptions={SCREEN_OPTIONS}>
                 <Stack.Screen name="(drawer)" options={DRAWER_OPTIONS} />
+                <Stack.Screen name="auth" options={AUTH_OPTIONS} />
                 <Stack.Screen name="modal" options={MODAL_OPTIONS} />
               </Stack>
             </NavThemeProvider>
@@ -55,6 +58,10 @@ const SCREEN_OPTIONS = {
 } as const;
 
 const DRAWER_OPTIONS = {
+  headerShown: false,
+} as const;
+
+const AUTH_OPTIONS = {
   headerShown: false,
 } as const;
 

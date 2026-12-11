@@ -1,4 +1,4 @@
-import { Link, useRouter } from 'expo-router';
+import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
 
@@ -8,7 +8,6 @@ import { Text } from '~/components/nativewindui/Text';
 import { useUserStore } from '~/store/userStore';
 
 export default function LoginScreen() {
-  const router = useRouter();
   const { login, isLoading } = useUserStore();
 
   const [email, setEmail] = useState('');
@@ -21,8 +20,8 @@ export default function LoginScreen() {
     }
 
     try {
+      // useAuthGate moves to the home screen once the session is in.
       await login(email, password);
-      router.replace('/');
     } catch (error) {
       Alert.alert(
         'Login Failed',
@@ -64,7 +63,7 @@ export default function LoginScreen() {
           />
         </View>
 
-        <Link href="./forgot-password" asChild>
+        <Link href="/auth/forgot-password" asChild>
           <Text className="mb-6 self-end text-sm text-primary">Forgot password?</Text>
         </Link>
 
@@ -74,7 +73,7 @@ export default function LoginScreen() {
 
         <View className="flex-row justify-center">
           <Text className="text-muted-foreground">Don't have an account? </Text>
-          <Link href="./register" asChild>
+          <Link href="/auth/register" asChild>
             <Text className="text-primary">Sign up</Text>
           </Link>
         </View>

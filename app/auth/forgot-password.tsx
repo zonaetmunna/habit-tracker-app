@@ -46,7 +46,7 @@ export default function ForgotPasswordScreen() {
             We've sent a password reset link to your email. Please check your inbox and follow the
             instructions to reset your password.
           </Text>
-          <Button className="mb-4 w-full" onPress={() => router.replace('../login')}>
+          <Button className="mb-4 w-full" onPress={() => router.replace('/auth/login')}>
             Back to Login
           </Button>
         </View>
@@ -86,7 +86,7 @@ export default function ForgotPasswordScreen() {
 
         <View className="flex-row justify-center">
           <Text className="text-muted-foreground">Remember your password? </Text>
-          <Link href="../login" asChild>
+          <Link href="/auth/login" asChild>
             <Text className="text-primary">Back to login</Text>
           </Link>
         </View>

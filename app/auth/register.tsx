@@ -39,7 +39,7 @@ export default function RegisterScreen() {
     try {
       await register(email, password, name);
       Alert.alert('Registration Successful', 'Please check your email to verify your account', [
-        { text: 'OK', onPress: () => router.replace('./login') },
+        { text: 'OK', onPress: () => router.replace('/auth/login') },
       ]);
     } catch (error) {
       Alert.alert(
@@ -110,7 +110,7 @@ export default function RegisterScreen() {
 
           <View className="mb-6 flex-row justify-center">
             <Text className="text-muted-foreground">Already have an account? </Text>
-            <Link href="./login" asChild>
+            <Link href="/auth/login" asChild>
               <Text className="text-primary">Sign in</Text>
             </Link>
           </View>
