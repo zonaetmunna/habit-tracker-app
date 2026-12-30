@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habit Tracker for Android: check-ins, streaks and XP on the days you choose</title>
+    <meta
+      name="description"
+      content="Pick the days for each habit, check in from the Today screen, and keep your streaks. Free Android app: download the APK."
+    />
+    <meta name="theme-color" content="#2F7D5B" />
+    <link rel="icon" href="/img/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+    <link rel="canonical" href="https://habit-tracker-app-zonaetmunna.vercel.app/" />
+    <meta property="og:title" content="Habit Tracker for Android" />
+    <meta
+      property="og:description"
+      content="Check in every day, keep streaks on the days you picked, and earn XP with friends."
+    />
+    <meta property="og:url" content="https://habit-tracker-app-zonaetmunna.vercel.app/" />
+    <meta property="og:image" content="https://habit-tracker-app-zonaetmunna.vercel.app/screens/today.webp" />
+    <meta property="og:type" content="website" />
+    <link rel="preload" href="/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+    <script src="/ribbon.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="bar">
+      <a class="brand" href="/" aria-label="Habit Tracker home">
+        <img src="/img/icon-192.png" alt="" width="36" height="36" />
+        <span>Habit Tracker</span>
+      </a>
+      <a class="bar-cta" href="#download">Get the app</a>
+    </header>
+
+    <p class="notice" id="auth-notice" role="status" hidden></p>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <h1 id="hero-title">
+            <span>Pick your days.</span>
+            <span>Check in.</span>
+            <span>Keep the streak.</span>
+          </h1>
+          <p class="lede">
+            Habit Tracker lists what is due today, counts streaks only on the days you scheduled,
+            and gives you 10 XP for every check-in. Free for Android phones.
+          </p>
+
+          <div class="download" id="download">
+            <div class="download-main">
+              <a
+                class="button"
+                id="apk-link"
+                href="https://8pepem9jiwztjuuj.public.blob.vercel-storage.com/releases/habit-tracker-2.0.0.apk"
+                download="habit-tracker-2.0.0.apk"
+                data-state="loading"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22">
+                  <path
+                    fill="currentColor"
+                    d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42l3.3 3.3V4a1 1 0 0 1 1-1zM5 19a1 1 0 0 1 1-1h12a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1z"
+                  />
+                </svg>
+                <span>Download for Android</span>
+              </a>
+              <dl class="facts">
+                <div><dt>Version</dt><dd id="apk-version">2.0.0</dd></div>
+                <div><dt>Size</dt><dd id="apk-size">checking…</dd></div>
+                <div><dt>Needs</dt><dd>Android 7.0 or newer</dd></div>
+              </dl>
+              <p class="note" id="apk-note" hidden></p>
+            </div>
+            <figure class="qr">
+              <img src="/img/qr-download.svg" alt="QR code that opens this page on your phone" width="96" height="96" />
+              <figcaption>On a computer? Scan this with your phone camera to download it there.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="hero-phone">
+          <div class="phone">
+            <img
+              src="/screens/today.webp"
+              alt="Today screen: the habits scheduled for today with a check-in circle each, how many are done, and your XP"
+              width="1080"
+              height="2400"
+              fetchpriority="high"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="ribbon" aria-labelledby="ribbon-title">
+        <div class="ribbon-copy">
+          <h2 id="ribbon-title">Every green square is a day you showed up</h2>
+          <p>
+            A morning walk habit, like the one in the demo account, over the last 26 weeks. Today
+            is still open.
+          </p>
+          <div class="ribbon-stats">
+            <p class="stat"><span class="stat-num" id="streak-now">17</span> <span>day streak</span></p>
+            <p class="stat stat--quiet"><span class="stat-num" id="streak-best">17</span> <span>best</span></p>
+          </div>
+          <div class="ribbon-action">
+            <button class="check" id="check-today" type="button" aria-pressed="false" hidden>
+              <span class="check-ring" aria-hidden="true"></span>
+              <span class="check-label">Check in for today</span>
+            </button>
+            <span class="xp" id="xp-gain" aria-hidden="true">+10 XP</span>
+          </div>
+          <p class="visually-hidden" id="ribbon-status" aria-live="polite"></p>
+        </div>
+        <div class="heat-wrap" aria-hidden="true">
+          <div class="heat-days"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div>
+          <div class="heat" id="heat"></div>
+        </div>
+      </section>
+
+      <section class="tour" aria-labelledby="tour-title">
+        <div class="tour-phone">
+          <div class="phone">
+            <img
+              src="/screens/habit-detail.webp"
+              alt="Habit detail for a morning walk: current and best streak, completion rate, and a 12-week heatmap of check-ins"
+              width="1080"
+              height="2400"
+              loading="lazy"
+            />
+          </div>
+        </div>
+        <div class="tour-copy">
+          <h2 id="tour-title">Built around your week, not every day of it</h2>
+          <ul class="tour-list">
+            <li>
+              <h3>Today shows only what is due</h3>
+              <p>
+                Open the app and you see the habits scheduled for today. Tap the circle to check
+                in, tap it again if you hit it by mistake. The top of the screen counts how many
+                are done.
+              </p>
+            </li>
+            <li>
+              <h3>Choose the days for each habit</h3>
+              <p>
+                Gym on Saturday, Monday and Wednesday. Reading every day. Office habits Sunday to
+                Thursday. A day you did not schedule is a rest day, and rest days never break a
+                streak.
+              </p>
+              <ul class="chips" aria-label="Example schedule: Sunday to Thursday">
+                <li class="chip">Sat</li>
+                <li class="chip chip--on">Sun</li>
+                <li class="chip chip--on">Mon</li>
+                <li class="chip chip--on">Tue</li>
+                <li class="chip chip--on">Wed</li>
+                <li class="chip chip--on">Thu</li>
+                <li class="chip">Fri</li>
+              </ul>
+              <p class="aside">Quick picks: Every day, Sun–Thu, or Weekdays.</p>
+            </li>
+            <li>
+              <h3>See the whole history</h3>
+              <p>
+                Each habit has its own page with your current streak, your best streak, a 12-week
+                heatmap and the share of scheduled days you actually checked in.
+              </p>
+            </li>
+            <li>
+              <h3>Make each habit easy to spot</h3>
+              <p>
+                Give it a colour, an icon and a short note to yourself, like "straight after Fajr,
+                before the traffic starts".
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="score" aria-labelledby="score-title">
+        <div class="score-inner">
+          <div class="score-head">
+            <h2 id="score-title">Keep score with friends</h2>
+            <p>
+              Every check-in is worth 10 XP. Level 2 starts at 100 XP, level 3 at 400 and level 4
+              at 900, so the profile always tells you how many check-ins the next level is away.
+            </p>
+          </div>
+          <div class="score-grid">
+            <figure class="score-item">
+              <div class="phone phone--small">
+                <img
+                  src="/screens/leaderboard.webp"
+                  alt="Leaderboard ranked by XP with your own row highlighted and a Following filter"
+                  width="1080"
+                  height="2400"
+                  loading="lazy"
+                />
+              </div>
+              <figcaption>
+                <h3>A leaderboard you can follow</h3>
+                <p>
+                  Everyone is ranked by XP, with your row highlighted and each person's live
+                  streak. Follow friends, then switch to Following to see only them.
+                </p>
+              </figcaption>
+            </figure>
+            <figure class="score-item score-item--low">
+              <div class="phone phone--small">
+                <img
+                  src="/screens/profile.webp"
+                  alt="Profile with level progress, total XP, current and best streak, name and username"
+                  width="1080"
+                  height="2400"
+                  loading="lazy"
+                />
+              </div>
+              <figcaption>
+                <h3>A profile that is yours</h3>
+                <p>
+                  Add a photo, your name and a username. Set your time zone so "today" ends at your
+                  midnight, wherever you are.
+                </p>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="install" id="install" aria-labelledby="install-title">
+        <div class="install-head">
+          <h2 id="install-title">Install it in about a minute</h2>
+          <p>Habit Tracker is not on Google Play, so Android asks you to allow the install once.</p>
+        </div>
+        <ol class="steps">
+          <li>
+            <h3>Download the APK</h3>
+            <p>
+              Tap Download for Android on your phone. If Chrome warns that the file might be
+              harmful, tap Download anyway.
+            </p>
+          </li>
+          <li>
+            <h3>Allow installs from your browser</h3>
+            <p>
+              Open the file. If Android says it is blocked, tap Settings, turn on
+              <em>Allow from this source</em> under Install unknown apps for your browser, then go
+              back.
+            </p>
+          </li>
+          <li>
+            <h3>Open it and sign in</h3>
+            <p>Tap Install, then Open. Create an account, or use the demo account below.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="demo" aria-labelledby="demo-title">
+        <div class="demo-card">
+          <h2 id="demo-title">Look around with the demo account</h2>
+          <p>
+            You will be Tanvir in Dhaka, with 75 days of check-ins: live streaks, one broken
+            streak, XP, and friends in Toronto and London on the leaderboard. Tap
+            <strong>Use demo account</strong> on the sign-in screen and it signs you in.
+          </p>
+          <dl class="login">
+            <div><dt>Email</dt><dd><code>demo@habits.test</code></dd></div>
+            <div><dt>Password</dt><dd><code>habitdemo123</code></dd></div>
+          </dl>
+          <p class="demo-small">Check-ins and habits work as normal. Profile changes are turned off.</p>
+        </div>
+        <div class="fine">
+          <h2>Good to know</h2>
+          <ul>
+            <li>New accounts need email confirmation. Open the link in the email, then sign in.</li>
+            <li>
+              You can set a reminder time on each habit, but this Android build cannot send push
+              notifications yet, so reminders will not arrive. Open Today to see what is due.
+            </li>
+            <li>Your habits and check-ins are stored with Supabase in Singapore.</li>
+            <li>
+              To check the download, compare its SHA-256 with
+              <code class="hash" id="apk-sha">the published checksum</code>.
+            </li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>
+        Habit Tracker is a portfolio project by zonaetmunna, built with Expo (React Native) and
+        Supabase.
+      </p>
+    </footer>
+  </body>
+</html>
