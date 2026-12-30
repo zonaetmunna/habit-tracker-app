@@ -1,8 +1,10 @@
 # Features
 
 "Checked in browser" means the screen was clicked through in the web export against the local stack.
-No screen has been run on a phone or emulator yet, so native-only parts (native tabs, the time
-picker, push) are marked as not run on a device.
+The release APK was then run on an Android emulator against the hosted project: demo sign-in,
+Today check-ins, the habits list, habit detail with heatmap, leaderboard and profile all work
+there, including the native tabs. The native time picker and avatar upload have not been run on a
+device yet.
 
 | Feature | Status | Where |
 | --- | --- | --- |
@@ -26,8 +28,8 @@ picker, push) are marked as not run on a device.
 | Live current streak on the leaderboard | done, tested | `live_current_streak()`, `supabase/tests/profiles.test.sql` |
 | XP and level on check-in | done, tested | `apply_habit_log_change` trigger |
 | Live streak updates (realtime), cleaned up on sign out | done (not checked on two devices) | `store/streakStore.ts`, `lib/useSessionSync.ts` |
-| Push token registration | done (needs a real phone, not run) | `lib/push.ts`; skipped on web by `lib/push.web.ts` |
-| Reminders at local time | done (due list tested; delivery needs a phone and the hosted project) | `due_habit_reminders()`, `supabase/functions/send-reminders` |
+| Push token registration | off on Android until Firebase (FCM) is set up; iOS needs a real phone, not run | `lib/push.ts`, `lib/push-support.ts`; skipped on web by `lib/push.web.ts` |
+| Reminders at local time | backend live (cron every 15 min, function deployed); delivery to Android waits on FCM | `due_habit_reminders()`, `supabase/functions/send-reminders` |
 | Realistic demo data (8 users, ~75 days) | done, run against the local stack | `scripts/seed/`, `supabase/seed.sql`, `scripts/seed-remote.mjs` |
 | Android release config (package, version, icon, splash) | done (APK not built here) | `app.json`, `eas.json`, `assets/` |
 | Light and dark mode | done (dark mode not checked on screen) | `theme/colors.ts` |

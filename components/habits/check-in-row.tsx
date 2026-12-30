@@ -44,7 +44,15 @@ export function CheckInRow({ habit, done, streak, best, onToggle }: CheckInRowPr
             style={done ? { color: colors.textSecondary } : undefined}>
             {habit.title}
           </AppText>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.s12 }}>
+          {/* Wraps so a long streak note pushes the reminder time to its own line. */}
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              columnGap: spacing.s12,
+              rowGap: spacing.xxs,
+            }}>
             <StreakLabel days={streak} best={best} daily={habit.frequency.length === 7} />
             {habit.reminder_time ? (
               <AppText variant="subhead" tone="tertiary">

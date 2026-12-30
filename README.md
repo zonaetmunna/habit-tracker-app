@@ -7,7 +7,8 @@ watch streaks, XP and a friendly leaderboard grow. Supabase is the whole backend
 
 Most people drop a new habit within a few weeks. Streaks, XP and a leaderboard of friends give a
 small daily reason to check in. Habits run on a weekly schedule, streaks only count scheduled days
-(a Sun–Thu habit is not broken by Friday), and reminders arrive at your local time.
+(a Sun–Thu habit is not broken by Friday), and each habit can have a reminder time in your own
+time zone.
 
 As a portfolio piece it shows "backend in the database" with Supabase:
 
@@ -18,16 +19,28 @@ As a portfolio piece it shows "backend in the database" with Supabase:
 - an Edge Function that sends push reminders
 - pgTAP tests for all of these rules
 
+## Live
+
+- **Download page:** <https://habit-tracker-app-zonaetmunna.vercel.app> (Android APK, QR code,
+  install steps)
+- **Demo account:** `demo@habits.test` / `habitdemo123` (also a one-tap button on the login
+  screen), with about 75 days of realistic history
+- **Backend:** Supabase project in Singapore (`azxltepamzorujgeqooq`)
+
 ## Status
 
-v2, Android release `2.0.0` (versionCode 1). Not in the Play Store; the APK is linked from the
-landing page.
+v2, live. Android release `2.0.0` (versionCode 1), signed APK built by GitHub Actions and hosted on
+Vercel Blob. Not in the Play Store.
 
-- Backend: done and tested (53 pgTAP tests). The hosted project is ready to receive the migrations
-  ([docs/deployment.md](./docs/deployment.md)).
-- App: every screen is built. It was clicked through in a browser against the local stack. It has
-  not been run on a phone or emulator yet.
-- Push reminders need a real phone and the hosted project; not verified end to end.
+- Backend: deployed (6 migrations, `send-reminders` Edge Function, reminder cron job) and tested
+  (53 pgTAP tests). See [docs/deployment.md](./docs/deployment.md).
+- App: tested on an Android emulator against the hosted project with the release APK: demo
+  sign-in, today's check-ins (streak and XP update live), habits, habit detail with heatmap,
+  leaderboard and profile.
+- **Known limit:** push reminders don't arrive on Android yet. Expo delivers Android push through
+  Firebase Cloud Messaging, which isn't set up, so the app keeps push off and says so in the
+  reminder field. The steps to turn it on are in
+  [docs/deployment.md](./docs/deployment.md#push-reminders-on-android).
 - Full list with honest statuses: [docs/features.md](./docs/features.md).
 
 ## Features

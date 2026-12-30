@@ -6,7 +6,11 @@ import { icons, useColors } from '~/theme';
 export function AppTabs() {
   const colors = useColors();
   return (
-    <NativeTabs tintColor={colors.accent} minimizeBehavior="onScrollDown">
+    <NativeTabs
+      tintColor={colors.accent}
+      minimizeBehavior="onScrollDown"
+      // Android: label every tab, not only the selected one.
+      labelVisibilityMode="labeled">
       <NativeTabs.Trigger name="(today)">
         <NativeTabs.Trigger.Icon sf={icons.today.sf} md={icons.today.md} />
         <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>

@@ -48,7 +48,9 @@ export function ReminderField({
         <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' }}>
           <Icon name="info" size={15} color={colors.textTertiary} />
           <AppText variant="subhead" tone="tertiary" style={{ flex: 1 }}>
-            The time is saved here, but push reminders arrive only in the phone app.
+            {process.env.EXPO_OS === 'web'
+              ? 'The time is saved here, but push reminders arrive only in the phone app.'
+              : 'The time is saved, but push reminders are not switched on in this build yet.'}
           </AppText>
         </View>
       ) : null}

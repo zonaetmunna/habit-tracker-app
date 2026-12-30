@@ -3,15 +3,19 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 
+import { isPushSupported } from './push-support';
 import { supabase } from './supabase';
 
-/** Push reminders need the phone app; browsers have no Expo push token. */
-export const pushSupported = process.env.EXPO_OS !== 'web';
+export const pushSupported = isPushSupported({
+  os: process.env.EXPO_OS,
+  isDevice: Device.isDevice,
+  googleServicesFile: Constants.expoConfig?.android?.googleServicesFile,
+});
 
 // Saves the Expo push token and the device time zone on the profile. The
 // send-reminders edge function uses both to fire reminders at local time.
 export async function registerPushToken(userId: string): Promise<void> {
-  if (!pushSupported || !Device.isDevice) return;
+  if (!pushSupported) return;
 
   let { status } = await Notifications.getPermissionsAsync();
   if (status !== 'granted') {
