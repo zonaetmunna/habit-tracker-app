@@ -1,172 +1,155 @@
 import { create } from 'zustand';
 
-import { signIn, signOut, signUp } from '~/lib/auth-utils';
-import { User, getCurrentUser, supabase } from '~/lib/supabase';
+import {
+  signIn,
+  signOut,
+  signUp,
+  updatePassword,
+  uploadAvatar,
+  type AvatarFile,
+} from '~/lib/auth-utils';
+import { getCurrentUser, supabase } from '~/lib/supabase';
+import { deviceTimeZone } from '~/lib/timezones';
+import type { Profile, ProfileUpdate } from '~/lib/types';
+
+const message = (error: unknown, fallback: string) =>
+  error instanceof Error ? error.message : fallback;
 
 interface UserState {
-  user: User | null;
+  user: Profile | null;
+  /** True until the saved session has been checked on launch. */
   isLoading: boolean;
-  error: string | null;
   isAuthenticated: boolean;
+  /** Set while the user is following a password-reset link. */
+  isRecovering: boolean;
+  error: string | null;
 
-  // Actions
-  initialize: () => Promise<void>;
+  /** Restores the session and listens for auth changes. Returns the unsubscribe. */
+  initialize: () => Promise<() => void>;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, name?: string) => Promise<void>;
+  /** Resolves true when the project wants the email confirmed before the first sign in. */
+  register: (email: string, password: string, name?: string) => Promise<boolean>;
   logout: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
+  updateProfile: (updates: ProfileUpdate) => Promise<void>;
+  changeAvatar: (file: AvatarFile) => Promise<void>;
+  changePassword: (password: string) => Promise<void>;
+  finishRecovery: () => void;
   clearError: () => void;
-  updateUser: (updates: Partial<User>) => Promise<void>;
 }
 
 export const useUserStore = create<UserState>((set, get) => ({
   user: null,
   isLoading: true,
-  error: null,
   isAuthenticated: false,
+  isRecovering: false,
+  error: null,
 
-  // Initialize user state from session
   initialize: async () => {
+    // Supabase calls awaited inside this callback deadlock the auth client,
+    // so the profile fetch runs after the callback returns.
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') set({ isRecovering: true });
+      if ((event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY') && session) {
+        setTimeout(async () => {
+          const user = await getCurrentUser();
+          set({ user, isAuthenticated: !!user, isLoading: false });
+        }, 0);
+      } else if (event === 'SIGNED_OUT') {
+        set({ user: null, isAuthenticated: false, isRecovering: false });
+      }
+    });
+    const unsubscribe = () => listener?.subscription.unsubscribe();
+
     try {
       set({ isLoading: true, error: null });
-
       const { data, error } = await supabase.auth.getSession();
       if (error) throw error;
 
-      if (data.session) {
-        // User is authenticated, get profile data
-        const user = await getCurrentUser();
-        set({
-          user,
-          isAuthenticated: true,
-          isLoading: false,
-        });
-      } else {
-        // No session, user is not authenticated
-        set({
-          user: null,
-          isAuthenticated: false,
-          isLoading: false,
-        });
-      }
-
-      // Supabase calls awaited inside this callback deadlock the auth client,
-      // so the profile fetch runs after the callback returns.
-      supabase.auth.onAuthStateChange((event, session) => {
-        if (event === 'SIGNED_IN' && session) {
-          setTimeout(async () => {
-            const user = await getCurrentUser();
-            set({ user, isAuthenticated: true, isLoading: false });
-          }, 0);
-        } else if (event === 'SIGNED_OUT') {
-          // User signed out
-          set({ user: null, isAuthenticated: false });
-        }
-      });
+      const user = data.session ? await getCurrentUser() : null;
+      set({ user, isAuthenticated: !!user, isLoading: false });
     } catch (error) {
       set({
-        error: error instanceof Error ? error.message : 'Unknown error occurred',
+        error: message(error, 'Could not restore your session'),
         isLoading: false,
         isAuthenticated: false,
         user: null,
       });
     }
+    return unsubscribe;
   },
 
-  // Login user
-  login: async (email: string, password: string) => {
-    try {
-      set({ isLoading: true, error: null });
-
-      await signIn(email, password);
-
-      // The auth state listener fills in the user.
-      set({ isLoading: false });
-    } catch (error) {
-      set({
-        error: error instanceof Error ? error.message : 'Login failed',
-        isLoading: false,
-      });
-      throw error;
-    }
-  },
-
-  // Register new user
-  register: async (email: string, password: string, name?: string) => {
-    try {
-      set({ isLoading: true, error: null });
-
-      // Pass the name to the signUp function to store it in user metadata
-      await signUp(email, password, name);
-
-      // Set loading to false but keep user null as they need to confirm email
-      set({
-        isLoading: false,
-        error: null,
-        // Don't set isAuthenticated to true yet, as they need to confirm email
-      });
-    } catch (error) {
-      set({
-        error: error instanceof Error ? error.message : 'Registration failed',
-        isLoading: false,
-      });
-      throw error;
-    }
-  },
-
-  // Logout user
-  logout: async () => {
-    try {
-      set({ isLoading: true, error: null });
-
-      await signOut();
-
-      // Auth state change listener will update the user state
-      set({ isLoading: false });
-    } catch (error) {
-      set({
-        error: error instanceof Error ? error.message : 'Logout failed',
-        isLoading: false,
-      });
-      throw error;
-    }
-  },
-
-  // Clear error message
-  clearError: () => {
+  // The auth listener fills in the user; screens keep their own pending state.
+  login: async (email, password) => {
     set({ error: null });
-  },
-
-  // Update user profile
-  updateUser: async (updates: Partial<User>) => {
     try {
-      set({ isLoading: true, error: null });
-
-      const user = get().user;
-      if (!user) {
-        throw new Error('Not authenticated');
-      }
-
-      // Update user in the database
-      const { data, error } = await supabase
-        .from('profiles')
-        .update(updates)
-        .eq('id', user.id)
-        .select('*')
-        .single();
-
-      if (error) throw error;
-
-      // Update local state
-      set({
-        user: data as User,
-        isLoading: false,
-      });
+      await signIn(email.trim(), password);
     } catch (error) {
-      set({
-        error: error instanceof Error ? error.message : 'Failed to update profile',
-        isLoading: false,
-      });
+      set({ error: message(error, 'Sign in failed') });
       throw error;
     }
   },
+
+  register: async (email, password, name) => {
+    set({ error: null });
+    try {
+      const data = await signUp(email.trim(), password, {
+        name: name?.trim(),
+        timezone: deviceTimeZone(),
+      });
+      return !data.session;
+    } catch (error) {
+      set({ error: message(error, 'Sign up failed') });
+      throw error;
+    }
+  },
+
+  logout: async () => {
+    set({ error: null });
+    try {
+      await signOut();
+    } catch (error) {
+      set({ error: message(error, 'Sign out failed') });
+      throw error;
+    }
+  },
+
+  // xp, level and streaks change in a trigger after each check-in.
+  refreshProfile: async () => {
+    if (!get().user) return;
+    const user = await getCurrentUser();
+    if (user) set({ user });
+  },
+
+  updateProfile: async (updates) => {
+    const user = get().user;
+    if (!user) throw new Error('Not signed in');
+    const { data, error } = await supabase
+      .from('profiles')
+      .update(updates)
+      .eq('id', user.id)
+      .select('*')
+      .single();
+    if (error) {
+      throw new Error(
+        error.code === '23505' ? 'That username is taken. Try another one.' : error.message
+      );
+    }
+    set({ user: data as Profile });
+  },
+
+  changeAvatar: async (file) => {
+    const user = get().user;
+    if (!user) throw new Error('Not signed in');
+    const avatarUrl = await uploadAvatar(user.id, file);
+    await get().updateProfile({ avatar_url: avatarUrl });
+  },
+
+  changePassword: async (password) => {
+    await updatePassword(password);
+  },
+
+  finishRecovery: () => set({ isRecovering: false }),
+
+  clearError: () => set({ error: null }),
 }));

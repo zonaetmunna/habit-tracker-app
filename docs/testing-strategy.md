@@ -1,5 +1,7 @@
 # Testing Strategy
 
+> **Historical (v1 plan).** This page was written before the code and no longer matches it in places (for example SDK versions, NativeWind, setup through the SQL editor, placeholder repo URLs). For the app as it runs today see [how-to-run.md](./how-to-run.md), [deployment.md](./deployment.md), [architecture.md](./architecture.md) and [features.md](./features.md). The schema source of truth is `supabase/migrations`.
+
 ## Overview
 
 This document outlines the testing approach for the Habit Tracker application. We follow Test-Driven Development (TDD) principles, ensuring that tests are written before implementation code to guide development and ensure quality.

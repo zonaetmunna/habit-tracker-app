@@ -1,5 +1,7 @@
 # Habit Tracker + Leaderboard App - Project Overview
 
+> **Historical (v1 plan).** This page was written before the code and no longer matches it in places (for example SDK versions, NativeWind, setup through the SQL editor, placeholder repo URLs). For the app as it runs today see [how-to-run.md](./how-to-run.md), [deployment.md](./deployment.md), [architecture.md](./architecture.md) and [features.md](./features.md). The schema source of truth is `supabase/migrations`.
+
 ## Introduction
 
 The Habit Tracker + Leaderboard App is a mobile application designed to help users build and maintain positive habits while engaging in friendly competition via a global leaderboard. The app combines personal habit tracking with social gamification elements to increase user motivation and engagement.

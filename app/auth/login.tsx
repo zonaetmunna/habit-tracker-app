@@ -1,83 +1,95 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
+import { View } from 'react-native';
 
-import { ActivityIndicator } from '~/components/nativewindui/ActivityIndicator';
-import { Button } from '~/components/nativewindui/Button';
-import { Text } from '~/components/nativewindui/Text';
+import { AuthLink } from '~/components/auth/auth-link';
+import { AuthShell } from '~/components/auth/auth-shell';
+import { DemoCard } from '~/components/auth/demo-card';
+import { AppText } from '~/components/ui/app-text';
+import { Button } from '~/components/ui/button';
+import { TextField } from '~/components/ui/text-field';
+import { DEMO_ACCOUNT, isDemoLoginEnabled } from '~/lib/demo';
+import { hasErrors, validateSignIn } from '~/lib/validation';
 import { useUserStore } from '~/store/userStore';
+import { spacing } from '~/theme';
 
 export default function LoginScreen() {
-  const { login, isLoading } = useUserStore();
-
+  const login = useUserStore((s) => s.login);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState<ReturnType<typeof validateSignIn>>({});
+  const [failure, setFailure] = useState<string | null>(null);
+  const [pending, setPending] = useState<'form' | 'demo' | null>(null);
 
-  const handleLogin = async () => {
-    if (!email || !password) {
-      Alert.alert('Error', 'Please enter both email and password');
-      return;
-    }
-
+  // The root layout's guard moves to Today once the session is in.
+  const signIn = async (mail: string, pass: string, source: 'form' | 'demo') => {
+    setFailure(null);
+    setPending(source);
     try {
-      // useAuthGate moves to the home screen once the session is in.
-      await login(email, password);
+      await login(mail, pass);
     } catch (error) {
-      Alert.alert(
-        'Login Failed',
-        error instanceof Error ? error.message : 'Please check your credentials and try again'
+      setFailure(
+        error instanceof Error ? error.message : 'Check your email and password and try again.'
       );
+      setPending(null);
     }
   };
 
+  const submit = () => {
+    const found = validateSignIn(email, password);
+    setErrors(found);
+    if (!hasErrors(found)) signIn(email, password, 'form');
+  };
+
+  const useDemo = () => {
+    setEmail(DEMO_ACCOUNT.email);
+    setPassword(DEMO_ACCOUNT.password);
+    signIn(DEMO_ACCOUNT.email, DEMO_ACCOUNT.password, 'demo');
+  };
+
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      className="flex-1">
-      <View className="flex-1 justify-center bg-background p-6">
-        <View className="mb-10 items-center">
-          <Text className="mb-2 text-3xl font-bold text-primary">Habit Tracker</Text>
-          <Text className="text-center text-lg text-muted-foreground">Sign in to your account</Text>
-        </View>
-
-        <View className="mb-6">
-          <Text className="mb-2 text-sm font-medium">Email</Text>
-          <TextInput
-            className="w-full rounded-md border border-input bg-card p-4 text-foreground"
-            placeholder="Enter your email"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            value={email}
-            onChangeText={setEmail}
-          />
-        </View>
-
-        <View className="mb-6">
-          <Text className="mb-2 text-sm font-medium">Password</Text>
-          <TextInput
-            className="w-full rounded-md border border-input bg-card p-4 text-foreground"
-            placeholder="Enter your password"
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-          />
-        </View>
-
-        <Link href="/auth/forgot-password" asChild>
-          <Text className="mb-6 self-end text-sm text-primary">Forgot password?</Text>
+    <AuthShell title="Welcome back" subtitle="Small daily check-ins, counted honestly.">
+      {isDemoLoginEnabled() ? <DemoCard onUse={useDemo} loading={pending === 'demo'} /> : null}
+      <View style={{ gap: spacing.md }}>
+        <TextField
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+          textContentType="emailAddress"
+          error={errors.email}
+        />
+        <TextField
+          label="Password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          autoComplete="current-password"
+          textContentType="password"
+          onSubmitEditing={submit}
+          error={errors.password}
+        />
+        <Link href="/auth/forgot-password" style={{ alignSelf: 'flex-end' }}>
+          <AppText variant="subhead" tone="accent">
+            Forgot password?
+          </AppText>
         </Link>
-
-        <Button className="mb-4" onPress={handleLogin} disabled={isLoading}>
-          {isLoading ? <ActivityIndicator size="small" color="white" /> : 'Sign In'}
-        </Button>
-
-        <View className="flex-row justify-center">
-          <Text className="text-muted-foreground">Don't have an account? </Text>
-          <Link href="/auth/register" asChild>
-            <Text className="text-primary">Sign up</Text>
-          </Link>
-        </View>
+        {failure ? (
+          <AppText variant="subhead" tone="danger" selectable>
+            {failure}
+          </AppText>
+        ) : null}
+        <Button
+          title="Sign in"
+          size="lg"
+          loading={pending === 'form'}
+          disabled={!!pending}
+          onPress={submit}
+        />
       </View>
-    </KeyboardAvoidingView>
+      <AuthLink prompt="New here?" label="Create an account" href="/auth/register" />
+    </AuthShell>
   );
 }

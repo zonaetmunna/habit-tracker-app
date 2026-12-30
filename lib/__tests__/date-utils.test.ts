@@ -1,73 +1,100 @@
-import { formatDate, getStreakCount, isHabitScheduledForDate, parseDate } from '../date-utils';
+import {
+  addDays,
+  daysBetween,
+  describeFrequency,
+  formatDate,
+  formatDayLong,
+  formatTime,
+  isScheduledOn,
+  parseTime,
+  startOfWeek,
+  todayInZone,
+  toTimeValue,
+  weekdayOf,
+} from '../date-utils';
 
-const done = (date: string) => ({ date, completed: true });
-const missed = (date: string) => ({ date, completed: false });
+describe('todayInZone', () => {
+  // 30 Dec 2026, 20:30 UTC: already 31 Dec in Dhaka (UTC+6), still 30 Dec in Toronto.
+  const now = new Date('2026-12-30T20:30:00Z');
 
-describe('getStreakCount', () => {
-  it('returns 0 for no logs', () => {
-    expect(getStreakCount([])).toBe(0);
+  it('uses the profile time zone, like the habit_streaks view', () => {
+    expect(todayInZone('Asia/Dhaka', now)).toBe('2026-12-31');
+    expect(todayInZone('America/Toronto', now)).toBe('2026-12-30');
+    expect(todayInZone('Europe/London', now)).toBe('2026-12-30');
   });
 
-  it('returns 0 when nothing was completed', () => {
-    expect(getStreakCount([missed('2026-05-01'), missed('2026-05-02')])).toBe(0);
-  });
-
-  it('counts consecutive completed days', () => {
-    const logs = [done('2026-05-01'), done('2026-05-02'), done('2026-05-03')];
-    expect(getStreakCount(logs)).toBe(3);
-  });
-
-  it('does not depend on the order of the logs', () => {
-    const logs = [done('2026-05-02'), done('2026-05-03'), done('2026-05-01')];
-    expect(getStreakCount(logs)).toBe(3);
-  });
-
-  it('breaks the streak on a missed day', () => {
-    const logs = [done('2026-05-01'), missed('2026-05-02'), done('2026-05-03')];
-    expect(getStreakCount(logs)).toBe(1);
-  });
-
-  it('breaks the streak on a day with no log', () => {
-    const logs = [done('2026-05-01'), done('2026-05-03'), done('2026-05-04')];
-    expect(getStreakCount(logs)).toBe(2);
-  });
-
-  it('counts back from the last completed day when the newest log is a miss', () => {
-    const logs = [done('2026-05-01'), done('2026-05-02'), missed('2026-05-03')];
-    expect(getStreakCount(logs)).toBe(2);
-  });
-
-  it('ignores duplicate logs for the same day', () => {
-    const logs = [done('2026-05-01'), done('2026-05-02'), done('2026-05-02')];
-    expect(getStreakCount(logs)).toBe(2);
-  });
-
-  it('crosses month and year boundaries', () => {
-    expect(getStreakCount([done('2025-12-31'), done('2026-01-01')])).toBe(2);
-    expect(getStreakCount([done('2024-02-28'), done('2024-02-29'), done('2024-03-01')])).toBe(3);
-  });
-
-  it('counts across a daylight saving change', () => {
-    const logs = [done('2026-03-28'), done('2026-03-29'), done('2026-03-30')];
-    expect(getStreakCount(logs)).toBe(3);
+  it('falls back to the device day for a missing or unknown zone', () => {
+    expect(todayInZone(null, now)).toBe(formatDate(now));
+    expect(todayInZone('Mars/Olympus_Mons', now)).toBe(formatDate(now));
   });
 });
 
-describe('formatDate and parseDate', () => {
-  it('use the local calendar day', () => {
-    expect(formatDate(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
-    expect(formatDate(new Date(2026, 0, 5, 0, 15))).toBe('2026-01-05');
+describe('day math', () => {
+  it('adds days across months, years and leap days', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2024-03-01', -1)).toBe('2024-02-29');
+    expect(addDays('2026-03-28', 2)).toBe('2026-03-30');
   });
 
-  it('round trip a date string', () => {
-    expect(formatDate(parseDate('2026-11-30'))).toBe('2026-11-30');
+  it('counts days between dates', () => {
+    expect(daysBetween('2026-01-01', '2026-03-01')).toBe(59);
+    expect(daysBetween('2026-03-01', '2026-01-01')).toBe(-59);
+  });
+
+  it('names weekdays with the frequency column values', () => {
+    expect(weekdayOf('2026-12-30')).toBe('Wed');
+    expect(weekdayOf('2027-01-03')).toBe('Sun');
+  });
+
+  it('finds the Monday of a week', () => {
+    expect(startOfWeek('2026-12-30')).toBe('2026-12-28');
+    expect(startOfWeek('2027-01-03')).toBe('2026-12-28');
+    expect(startOfWeek('2026-12-28')).toBe('2026-12-28');
+  });
+
+  it('checks a schedule', () => {
+    expect(isScheduledOn(['Sat', 'Mon', 'Wed'], '2026-12-30')).toBe(true);
+    expect(isScheduledOn(['Sat', 'Mon', 'Wed'], '2026-12-31')).toBe(false);
+  });
+
+  it('formats a long day label', () => {
+    expect(formatDayLong('2026-12-30')).toBe('Wed, 30 Dec');
   });
 });
 
-describe('isHabitScheduledForDate', () => {
-  it('matches the weekday of the date', () => {
-    // 2026-05-04 is a Monday
-    expect(isHabitScheduledForDate(['Mon', 'Wed'], parseDate('2026-05-04'))).toBe(true);
-    expect(isHabitScheduledForDate(['Tue'], parseDate('2026-05-04'))).toBe(false);
+describe('describeFrequency', () => {
+  it('names common schedules', () => {
+    expect(describeFrequency(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'])).toBe('Every day');
+    expect(describeFrequency(['Fri', 'Mon', 'Tue', 'Wed', 'Thu'])).toBe('Weekdays');
+    expect(describeFrequency(['Sun', 'Mon', 'Tue', 'Wed', 'Thu'])).toBe('Sun–Thu');
+    expect(describeFrequency(['Sun', 'Sat'])).toBe('Weekends');
+  });
+
+  it('lists other days in calendar order', () => {
+    expect(describeFrequency(['Wed', 'Sat', 'Mon'])).toBe('Mon, Wed, Sat');
+  });
+});
+
+describe('times', () => {
+  it('parses database times', () => {
+    expect(parseTime('05:40:00')).toBe(340);
+    expect(parseTime('22:15')).toBe(1335);
+    expect(parseTime('24:00')).toBeNull();
+    expect(parseTime('7pm')).toBeNull();
+    expect(parseTime(null)).toBeNull();
+  });
+
+  it('writes HH:MM and wraps around midnight', () => {
+    expect(toTimeValue(340)).toBe('05:40');
+    expect(toTimeValue(-15)).toBe('23:45');
+    expect(toTimeValue(1440)).toBe('00:00');
+  });
+
+  it('shows 12-hour times', () => {
+    expect(formatTime('05:40:00')).toBe('5:40 AM');
+    expect(formatTime('12:05')).toBe('12:05 PM');
+    expect(formatTime('00:30')).toBe('12:30 AM');
+    expect(formatTime('22:15:00')).toBe('10:15 PM');
+    expect(formatTime(null)).toBe('');
   });
 });

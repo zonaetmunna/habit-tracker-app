@@ -1,14 +1,17 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+import { AndroidImportance } from 'expo-notifications';
 
-import { supabase } from '~/lib/supabase';
+import { supabase } from './supabase';
+
+/** Push reminders need the phone app; browsers have no Expo push token. */
+export const pushSupported = process.env.EXPO_OS !== 'web';
 
 // Saves the Expo push token and the device time zone on the profile. The
 // send-reminders edge function uses both to fire reminders at local time.
 export async function registerPushToken(userId: string): Promise<void> {
-  if (!Device.isDevice) return;
+  if (!pushSupported || !Device.isDevice) return;
 
   let { status } = await Notifications.getPermissionsAsync();
   if (status !== 'granted') {
@@ -16,10 +19,10 @@ export async function registerPushToken(userId: string): Promise<void> {
   }
   if (status !== 'granted') return;
 
-  if (Platform.OS === 'android') {
+  if (process.env.EXPO_OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'default',
-      importance: Notifications.AndroidImportance.DEFAULT,
+      name: 'Habit reminders',
+      importance: AndroidImportance.DEFAULT,
     });
   }
 

@@ -1,32 +1,4 @@
-import { Theme, DefaultTheme, DarkTheme } from '@react-navigation/native';
-
-import { COLORS } from './colors';
-
-const NAV_THEME: { light: Theme; dark: Theme } = {
-  light: {
-    dark: false,
-    colors: {
-      background: COLORS.light.background,
-      border: COLORS.light.grey5,
-      card: COLORS.light.card,
-      notification: COLORS.light.destructive,
-      primary: COLORS.light.primary,
-      text: COLORS.black,
-    },
-    fonts: DefaultTheme.fonts,
-  },
-  dark: {
-    dark: true,
-    colors: {
-      background: COLORS.dark.background,
-      border: COLORS.dark.grey5,
-      card: COLORS.dark.grey6,
-      notification: COLORS.dark.destructive,
-      primary: COLORS.dark.primary,
-      text: COLORS.white,
-    },
-    fonts: DarkTheme.fonts,
-  },
-};
-
-export { NAV_THEME };
+export { palettes, useColors, type Palette } from './colors';
+export { HABIT_COLORS, habitColor, useHabitTint, type HabitColor } from './habit-colors';
+export { HABIT_ICONS, habitIcon, icons, type HabitIcon, type IconName } from './icons';
+export { layout, radius, shadows, spacing, type } from './tokens';

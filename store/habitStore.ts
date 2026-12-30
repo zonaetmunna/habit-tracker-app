@@ -1,248 +1,145 @@
 import { create } from 'zustand';
 
-import { getDayOfWeek, parseDate } from '~/lib/date-utils';
-import { Habit, HabitLog, supabase } from '~/lib/supabase';
+import { supabase } from '~/lib/supabase';
+import type { Habit, HabitInput } from '~/lib/types';
+
+type Status = 'idle' | 'loading' | 'ready' | 'error';
+
+const message = (error: unknown, fallback: string) =>
+  error instanceof Error ? error.message : fallback;
 
 interface HabitState {
   habits: Habit[];
-  habitLogs: HabitLog[];
-  isLoading: boolean;
+  status: Status;
   error: string | null;
+  /** Check-ins of one day (normally today): habit id -> done. */
+  logsDate: string | null;
+  doneOnDate: Record<string, boolean>;
+  /** Done dates per habit for the detail heatmap. */
+  history: Record<string, string[]>;
 
-  // Actions
   fetchHabits: () => Promise<void>;
-  fetchHabitLogs: (startDate: string, endDate: string) => Promise<void>;
-  fetchHabitLogsForDate: (date: string) => Promise<void>;
-  createHabit: (habitData: Partial<Habit>) => Promise<Habit>;
-  updateHabit: (id: string, updates: Partial<Habit>) => Promise<Habit>;
-  deleteHabit: (id: string) => Promise<void>;
-  logHabitCompletion: (habitId: string, date: string, completed: boolean) => Promise<HabitLog>;
+  fetchLogsForDate: (date: string) => Promise<void>;
+  toggleCheckIn: (habitId: string, date: string, completed: boolean) => Promise<void>;
+  createHabit: (input: HabitInput) => Promise<Habit>;
+  updateHabit: (id: string, input: HabitInput) => Promise<Habit>;
+  archiveHabit: (id: string) => Promise<void>;
+  fetchHistory: (habitId: string, from: string) => Promise<void>;
   clearError: () => void;
-  getHabitsForDate: (date: string) => Habit[];
-  getHabitLogsForDate: (date: string) => HabitLog[];
+  reset: () => void;
 }
 
-export const useHabitStore = create<HabitState>((set, get) => ({
+const initial = {
   habits: [],
-  habitLogs: [],
-  isLoading: false,
+  status: 'idle' as Status,
   error: null,
+  logsDate: null,
+  doneOnDate: {},
+  history: {},
+};
 
-  // Fetch all habits for the current user
+export const useHabitStore = create<HabitState>((set, get) => ({
+  ...initial,
+
   fetchHabits: async () => {
-    try {
-      set({ isLoading: true, error: null });
-
-      const { data, error } = await supabase
-        .from('habits')
-        .select('*')
-        .eq('is_active', true)
-        .order('created_at');
-
-      if (error) throw error;
-
-      set({
-        habits: data as Habit[],
-        isLoading: false,
-      });
-    } catch (error) {
-      set({
-        error: error instanceof Error ? error.message : 'Failed to fetch habits',
-        isLoading: false,
-      });
+    set((state) => ({ status: state.status === 'ready' ? 'ready' : 'loading', error: null }));
+    const { data, error } = await supabase
+      .from('habits')
+      .select('*')
+      .eq('is_active', true)
+      .order('created_at');
+    if (error) {
+      set({ status: 'error', error: error.message });
+      return;
     }
+    set({ habits: data as Habit[], status: 'ready' });
   },
 
-  // Fetch habit logs for a date range
-  fetchHabitLogs: async (startDate: string, endDate: string) => {
-    try {
-      set({ isLoading: true, error: null });
-
-      const { data, error } = await supabase
-        .from('habit_logs')
-        .select('*')
-        .gte('date', startDate)
-        .lte('date', endDate)
-        .order('date', { ascending: false });
-
-      if (error) throw error;
-
-      set({
-        habitLogs: data as HabitLog[],
-        isLoading: false,
-      });
-    } catch (error) {
-      set({
-        error: error instanceof Error ? error.message : 'Failed to fetch habit logs',
-        isLoading: false,
-      });
+  fetchLogsForDate: async (date) => {
+    const { data, error } = await supabase
+      .from('habit_logs')
+      .select('habit_id, completed')
+      .eq('date', date);
+    if (error) {
+      set({ error: error.message });
+      return;
     }
+    const doneOnDate: Record<string, boolean> = {};
+    for (const log of data) doneOnDate[log.habit_id] = log.completed;
+    set({ logsDate: date, doneOnDate });
   },
 
-  // Fetch habit logs for a specific date
-  fetchHabitLogsForDate: async (date: string) => {
-    try {
-      set({ isLoading: true, error: null });
+  // Optimistic: the row flips at once and rolls back if the upsert fails.
+  toggleCheckIn: async (habitId, date, completed) => {
+    const previous = get().doneOnDate[habitId] ?? false;
+    const patch = (value: boolean) =>
+      set((state) =>
+        state.logsDate === date ? { doneOnDate: { ...state.doneOnDate, [habitId]: value } } : {}
+      );
+    patch(completed);
 
-      const { data, error } = await supabase.from('habit_logs').select('*').eq('date', date);
-
-      if (error) throw error;
-
-      set({
-        habitLogs: data as HabitLog[],
-        isLoading: false,
-      });
-    } catch (error) {
-      set({
-        error: error instanceof Error ? error.message : 'Failed to fetch habit logs',
-        isLoading: false,
-      });
-    }
-  },
-
-  // Create a new habit
-  createHabit: async (habitData: Partial<Habit>) => {
-    try {
-      set({ isLoading: true, error: null });
-
-      const { data, error } = await supabase
-        .from('habits')
-        .insert([
-          {
-            ...habitData,
-            is_active: true,
-          },
-        ])
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      const newHabit = data as Habit;
-
-      // Update local state
-      set((state) => ({
-        habits: [...state.habits, newHabit],
-        isLoading: false,
-      }));
-
-      return newHabit;
-    } catch (error) {
-      set({
-        error: error instanceof Error ? error.message : 'Failed to create habit',
-        isLoading: false,
-      });
+    // One row per habit and day: a second toggle updates the same row.
+    const { error } = await supabase
+      .from('habit_logs')
+      .upsert({ habit_id: habitId, date, completed }, { onConflict: 'habit_id,date' });
+    if (error) {
+      patch(previous);
+      set({ error: 'Could not save the check-in. Check your connection and try again.' });
       throw error;
     }
+
+    set((state) => {
+      const dates = state.history[habitId];
+      if (!dates) return {};
+      const next = completed ? [...new Set([...dates, date])] : dates.filter((d) => d !== date);
+      return { history: { ...state.history, [habitId]: next } };
+    });
   },
 
-  // Update an existing habit
-  updateHabit: async (id: string, updates: Partial<Habit>) => {
-    try {
-      set({ isLoading: true, error: null });
+  createHabit: async (input) => {
+    const { data, error } = await supabase.from('habits').insert(input).select().single();
+    if (error) throw new Error(message(error, 'Could not create the habit'));
+    const habit = data as Habit;
+    set((state) => ({ habits: [...state.habits, habit] }));
+    return habit;
+  },
 
-      const { data, error } = await supabase
-        .from('habits')
-        .update(updates)
-        .eq('id', id)
-        .select()
-        .single();
+  updateHabit: async (id, input) => {
+    const { data, error } = await supabase
+      .from('habits')
+      .update(input)
+      .eq('id', id)
+      .select()
+      .single();
+    if (error) throw new Error(message(error, 'Could not save the habit'));
+    const habit = data as Habit;
+    set((state) => ({ habits: state.habits.map((h) => (h.id === id ? habit : h)) }));
+    return habit;
+  },
 
-      if (error) throw error;
+  // Soft delete: history stays, the habit leaves lists, streaks and reminders.
+  archiveHabit: async (id) => {
+    const { error } = await supabase.from('habits').update({ is_active: false }).eq('id', id);
+    if (error) throw new Error(message(error, 'Could not archive the habit'));
+    set((state) => ({ habits: state.habits.filter((h) => h.id !== id) }));
+  },
 
-      const updatedHabit = data as Habit;
-
-      // Update local state
-      set((state) => ({
-        habits: state.habits.map((habit) => (habit.id === id ? updatedHabit : habit)),
-        isLoading: false,
-      }));
-
-      return updatedHabit;
-    } catch (error) {
-      set({
-        error: error instanceof Error ? error.message : 'Failed to update habit',
-        isLoading: false,
-      });
-      throw error;
+  fetchHistory: async (habitId, from) => {
+    const { data, error } = await supabase
+      .from('habit_logs')
+      .select('date')
+      .eq('habit_id', habitId)
+      .eq('completed', true)
+      .gte('date', from)
+      .order('date');
+    if (error) {
+      set({ error: error.message });
+      return;
     }
+    set((state) => ({ history: { ...state.history, [habitId]: data.map((row) => row.date) } }));
   },
 
-  // Delete a habit (mark as inactive)
-  deleteHabit: async (id: string) => {
-    try {
-      set({ isLoading: true, error: null });
+  clearError: () => set({ error: null }),
 
-      // Set is_active to false instead of actually deleting the habit
-      const { error } = await supabase.from('habits').update({ is_active: false }).eq('id', id);
-
-      if (error) throw error;
-
-      // Update local state
-      set((state) => ({
-        habits: state.habits.filter((habit) => habit.id !== id),
-        isLoading: false,
-      }));
-    } catch (error) {
-      set({
-        error: error instanceof Error ? error.message : 'Failed to delete habit',
-        isLoading: false,
-      });
-      throw error;
-    }
-  },
-
-  // Log habit completion for a specific date
-  logHabitCompletion: async (habitId: string, date: string, completed: boolean) => {
-    try {
-      set({ isLoading: true, error: null });
-
-      // One row per habit and day: a second toggle updates the same row.
-      const { data, error } = await supabase
-        .from('habit_logs')
-        .upsert({ habit_id: habitId, date, completed }, { onConflict: 'habit_id,date' })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      const logEntry = data as HabitLog;
-
-      // Update local state
-      set((state) => {
-        const updatedLogs = state.habitLogs.filter(
-          (log) => !(log.habit_id === habitId && log.date === date)
-        );
-
-        return {
-          habitLogs: [...updatedLogs, logEntry],
-          isLoading: false,
-        };
-      });
-
-      return logEntry;
-    } catch (error) {
-      set({
-        error: error instanceof Error ? error.message : 'Failed to log habit completion',
-        isLoading: false,
-      });
-      throw error;
-    }
-  },
-
-  // Clear error message
-  clearError: () => {
-    set({ error: null });
-  },
-
-  // Get habits scheduled for a specific date
-  getHabitsForDate: (date: string) => {
-    const dayOfWeek = getDayOfWeek(parseDate(date));
-    return get().habits.filter((habit) => habit.is_active && habit.frequency.includes(dayOfWeek));
-  },
-
-  // Get habit logs for a specific date
-  getHabitLogsForDate: (date: string) => {
-    return get().habitLogs.filter((log) => log.date === date);
-  },
+  reset: () => set(initial),
 }));

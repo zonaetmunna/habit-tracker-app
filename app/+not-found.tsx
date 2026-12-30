@@ -1,24 +1,18 @@
-import { Link, Stack } from 'expo-router';
-import { Text } from 'react-native';
+import { router } from 'expo-router';
+import { View } from 'react-native';
 
-import { Container } from '~/components/Container';
+import { MessageState } from '~/components/ui/screen-states';
+import { useColors } from '~/theme';
 
 export default function NotFoundScreen() {
+  const colors = useColors();
   return (
-    <>
-      <Stack.Screen options={{ title: 'Oops!' }} />
-      <Container>
-        <Text className={styles.title}>This screen doesn't exist.</Text>
-        <Link href="/" className={styles.link}>
-          <Text className={styles.linkText}>Go to home screen!</Text>
-        </Link>
-      </Container>
-    </>
+    <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center' }}>
+      <MessageState
+        icon="info"
+        title="This page doesn't exist"
+        action={{ title: 'Go to today', onPress: () => router.replace('/') }}
+      />
+    </View>
   );
 }
-
-const styles = {
-  title: `text-xl font-bold`,
-  link: `mt-4 pt-4`,
-  linkText: `text-base text-[#2e78b7]`,
-};

@@ -1,5 +1,7 @@
 # Technical Architecture
 
+> **Historical (v1 plan).** This page was written before the code and no longer matches it in places (for example SDK versions, NativeWind, setup through the SQL editor, placeholder repo URLs). For the app as it runs today see [how-to-run.md](./how-to-run.md), [deployment.md](./deployment.md), [architecture.md](./architecture.md) and [features.md](./features.md). The schema source of truth is `supabase/migrations`.
+
 ## Architecture Overview
 
 The Habit Tracker app follows a client-server architecture with React Native (Expo) on the frontend and Supabase as the backend service.

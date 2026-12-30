@@ -1,51 +1,82 @@
-# Habit Tracker + Leaderboard App
+# Habit Tracker
 
-A mobile application that helps users build and track daily habits while competing with others through a global leaderboard system based on streaks and XP.
+An Android app for building small daily habits. You plan habits by weekday, check in each day, and
+watch streaks, XP and a friendly leaderboard grow. Supabase is the whole backend.
 
 ## Purpose
 
-Most people drop a new habit within a few weeks. Streaks, XP and a friendly leaderboard give a
-small daily reason to check in. This app keeps habits on a weekly schedule, counts streaks only on
-scheduled days, and reminds you at your local time.
+Most people drop a new habit within a few weeks. Streaks, XP and a leaderboard of friends give a
+small daily reason to check in. Habits run on a weekly schedule, streaks only count scheduled days
+(a Sun–Thu habit is not broken by Friday), and reminders arrive at your local time.
 
-As a portfolio piece it shows "backend in the database" with Supabase: Row Level Security on every
-table, streaks and leaderboard as SQL views, XP in a trigger, realtime updates, an Edge Function for
-push reminders, and pgTAP tests for the rules.
+As a portfolio piece it shows "backend in the database" with Supabase:
+
+- Row Level Security on every table and on avatar storage
+- streaks and the leaderboard as SQL views
+- XP from a trigger
+- realtime updates
+- an Edge Function that sends push reminders
+- pgTAP tests for all of these rules
 
 ## Status
 
-v2 (tag `v2.0.0`). Not in a store.
+v2, Android release `2.0.0` (versionCode 1). Not in the Play Store; the APK is linked from the
+landing page.
 
-- Backend done and tested: auth, profiles, habits, check-ins, RLS, streaks, XP and levels,
-  leaderboard view, reminders due list.
-- App: sign up / sign in and today's habits with a check-in toggle work. The habit create/edit,
-  tracker and leaderboard screens are still planned (the tab screens are starter placeholders).
-- Push reminders need a real phone and a hosted Supabase project; not verified end to end.
-- Full list: [docs/features.md](./docs/features.md).
+- Backend: done and tested (53 pgTAP tests). The hosted project is ready to receive the migrations
+  ([docs/deployment.md](./docs/deployment.md)).
+- App: every screen is built. It was clicked through in a browser against the local stack. It has
+  not been run on a phone or emulator yet.
+- Push reminders need a real phone and the hosted project; not verified end to end.
+- Full list with honest statuses: [docs/features.md](./docs/features.md).
 
 ## Features
 
-Habits on a weekly schedule, daily check-ins, streaks counted in scheduled days, xp and levels, a leaderboard view and push reminders at local time. Postgres row security keeps each user's data private. What is done and what is planned: [docs/features.md](./docs/features.md).
+- **Today**: the habits scheduled for today, a one-tap check-in, progress, level and XP.
+- **Habits**: create, edit and archive. Each habit gets weekday chips (with Every day / Sun–Thu /
+  Weekdays presets), a reminder time, a colour and an icon.
+- **Habit detail**: current and best streak, a 12-week heatmap and the completion rate.
+- **Leaderboard**: everyone ranked by XP with live streaks. Your row is highlighted. Follow people
+  and filter to the ones you follow.
+- **Profile**: name, username, avatar upload, level progress, time zone, password change, sign out.
+- **Auth**: email sign up / sign in, forgot password with an in-app reset screen, and an optional
+  "Use demo account" card.
+- **Demo data**: 8 realistic users (mostly in Dhaka, plus one each in Toronto and London) with about
+  75 days of check-ins.
 
 ## Stack
 
-Expo SDK 52, React Native, Expo Router, NativeWind, Zustand, TypeScript, Supabase (Postgres, Auth,
-Realtime, Edge Functions in Deno), Expo push notifications, Jest, pgTAP.
+Expo SDK 58 (React Native 0.88, React 19.3, React Compiler), Expo Router with native tabs, @expo/ui,
+expo-symbols, expo-image, Zustand, TypeScript 6. Styling is a small token theme with inline styles
+(no NativeWind).
+
+Supabase: Postgres 17, Auth, Storage, Realtime and Edge Functions (Deno). Tests use Jest and pgTAP.
 
 ## Folder structure
 
-```
-app/                 Expo Router screens: auth/, (drawer)/ (today's habits, starter tabs)
-components/          UI, habits/ components, nativewindui
-lib/                 Supabase client, auth helpers, push token, date and streak helpers
-store/               Zustand stores: user, habits, streaks (with realtime subscribe)
+```text
+app/                 Expo Router routes only
+  (tabs)/            (today) (habits) (leaderboard) (profile), one stack per tab
+  habit/[id].tsx     habit detail
+  habit-form.tsx     create / edit (modal)
+  auth/              login, register, forgot password
+  reset-password.tsx new password after the email link
+components/
+  ui/                buttons, text, fields, chips, avatar, states (the design system)
+  habits/            check-in rows, heatmap, weekday picker, reminder field, look picker
+  leaderboard/ profile/ auth/ navigation/
+hooks/               one hook per screen (use-today, use-habit-detail, ...)
+lib/                 Supabase client, auth, dates, heatmap, levels, validation, push
+store/               Zustand stores: user, habits, streaks (realtime), leaderboard
+theme/               colours (light/dark), spacing, type, radius, icons, habit colours
 supabase/
-  migrations/        schema, RLS, views, triggers
-  tests/             pgTAP tests (RLS, streaks, ...)
+  migrations/        schema, RLS, views, triggers, avatar bucket
+  tests/             pgTAP tests
   functions/         send-reminders Edge Function
-  config.toml        local stack (ports 15430-15439)
-scripts/             smoke test
-docs/                how to run, features, architecture (+ v1 planning docs)
+  seed.sql           generated demo data (pnpm seed:sql)
+scripts/             seed builders, remote seeder, smoke test, icon generator
+assets/              app icon, adaptive icon, splash marks
+docs/                how to run, deployment, features, architecture (+ v1 planning docs)
 ```
 
 ## Prerequisites
@@ -53,7 +84,7 @@ docs/                how to run, features, architecture (+ v1 planning docs)
 - Node.js 22+
 - pnpm 12 (`packageManager` is `pnpm@12.26.0`; run `corepack enable`)
 - Docker (local Supabase stack; the Supabase CLI is a dev dependency)
-- Expo Go or a dev build on a phone/emulator. Push notifications need a real phone.
+- An Android phone or emulator with a development build. Push notifications need a real phone.
 
 ## Quick start
 
@@ -61,36 +92,47 @@ docs/                how to run, features, architecture (+ v1 planning docs)
 git clone https://github.com/zonaetmunna/habit-tracker-app.git
 cd habit-tracker-app
 pnpm install
-pnpm exec supabase start        # local Supabase in Docker, API on http://127.0.0.1:15431
+pnpm exec supabase start        # Postgres 17 + Auth + Storage in Docker, API on http://127.0.0.1:15431
 pnpm exec supabase status       # copy the API URL and anon key into .env (see .env.example)
-pnpm dev
+pnpm dev                        # sign in as demo@habits.test / habitdemo123
 ```
 
 Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db`, `pnpm smoke`, `pnpm build`.
-Setup details and troubleshooting: [docs/how-to-run.md](./docs/how-to-run.md).
-Architecture: [docs/architecture.md](./docs/architecture.md).
+Details and troubleshooting: [docs/how-to-run.md](./docs/how-to-run.md).
+
+## Production
+
+| Part | Where |
+| --- | --- |
+| Backend | Supabase project `habit-tracker-app` (ref `azxltepamzorujgeqooq`, Singapore), `https://azxltepamzorujgeqooq.supabase.co` |
+| Android app | release APK built by GitHub Actions, hosted on Vercel Blob |
+| Landing page | <https://habit-tracker-app-zonaetmunna.vercel.app> |
+
+Deploy steps, seeding, rollback, logs and free-plan limits: [docs/deployment.md](./docs/deployment.md).
 
 ## Environment variables
 
-| File                      | Name                                        | Required  | What it is                                                   | Where to get it             | Example                  |
-| ------------------------- | ------------------------------------------- | --------- | ------------------------------------------------------------ | --------------------------- | ------------------------ |
-| `.env`                    | `EXPO_PUBLIC_SUPABASE_URL`                  | yes       | Supabase API URL (on a phone use your LAN IP, not 127.0.0.1) | `pnpm exec supabase status` | `http://127.0.0.1:15431` |
-| `.env`                    | `EXPO_PUBLIC_SUPABASE_ANON_KEY`             | yes       | Supabase anon (public) key                                   | `pnpm exec supabase status` | `your-anon-key`          |
-| `supabase/functions/.env` | `EXPO_ACCESS_TOKEN`                         | no        | Expo token, only if push security is on for the Expo project | expo.dev > Access tokens    | empty                    |
-| (set by Supabase)         | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | automatic | Read by the Edge Function; Supabase injects them             | -                           | -                        |
+| File | Name | Required | What it is | Where to get it | Example |
+| --- | --- | --- | --- | --- | --- |
+| `.env` | `EXPO_PUBLIC_SUPABASE_URL` | yes | Supabase API URL (on a phone use your LAN IP, not 127.0.0.1) | `pnpm exec supabase status`, or Project Settings > API | `http://127.0.0.1:15431` |
+| `.env` | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | yes | Supabase anon (public) key | same | `your-anon-key` |
+| `.env` | `EXPO_PUBLIC_DEMO_LOGIN` | no | `true` shows the "Use demo account" card on the login screen | set it yourself | `false` |
+| shell only | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | for `pnpm seed:remote` | target project and its service role key. Never put the service key in `.env` or the app | `pnpm exec supabase status`, or Project Settings > API | - |
+| `supabase/functions/.env` | `EXPO_ACCESS_TOKEN` | no | Expo token, only if push security is on for the Expo project | expo.dev > Access tokens | empty |
+| (set by Supabase) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | automatic | read by the Edge Function; Supabase injects them | - | - |
+
+`EXPO_PUBLIC_*` values are built into the app bundle. For the release APK they are set in the build
+job (see [docs/deployment.md](./docs/deployment.md)).
 
 ## Documentation
 
-The pages below are the original v1 plan; [docs/index.md](./docs/index.md) says which docs describe the code as it runs today.
+- [How to run](./docs/how-to-run.md)
+- [Deployment](./docs/deployment.md)
+- [Features](./docs/features.md)
+- [Architecture](./docs/architecture.md)
 
-- [Project Overview](./docs/project-overview.md)
-- [Technical Architecture](./docs/technical-architecture.md)
-- [Development Plan](./docs/development-plan.md)
-- [Testing Strategy](./docs/testing-strategy.md)
-- [UI Design Guide](./docs/ui-design-guide.md)
-- [Database Schema](./docs/database-schema.md)
-- [API Documentation](./docs/api-documentation.md)
-- [Changelog](./docs/changelog.md)
+The other pages in `docs/` are the original v1 plan, kept for history; [docs/index.md](./docs/index.md)
+says which ones still match the code.
 
 ## License
 
@@ -98,7 +140,7 @@ MIT
 
 ## Versions
 
-| Version | Stack                                                                             | Where                |
-| ------- | --------------------------------------------------------------------------------- | -------------------- |
-| v1      | Expo + Supabase client only                                                       | tag `v1.0.0`         |
-| v2      | Expo + Supabase schema: RLS, streaks view, realtime, Edge Function push reminders | `main`, tag `v2.0.0` |
+| Version | Stack | Where |
+| --- | --- | --- |
+| v1 | Expo + Supabase client only | tag `v1.0.0` |
+| v2 | Expo SDK 58 + Supabase schema: RLS, streaks view, realtime, Edge Function push reminders, avatar storage; Android APK `2.0.0` | `main` (the older tag `v2.0.0` marks the backend-only stage) |

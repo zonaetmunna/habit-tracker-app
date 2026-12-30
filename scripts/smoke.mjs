@@ -6,7 +6,9 @@ import { createClient } from '@supabase/supabase-js';
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 if (!url || !anonKey) {
-  throw new Error('Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY (see .env.example).');
+  throw new Error(
+    'Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY (see .env.example).'
+  );
 }
 
 const today = new Date().toISOString().slice(0, 10);
@@ -61,7 +63,10 @@ check(xp?.xp === 10, 'check-in added 10 xp');
 
 const { data: bobHabits } = await bob.client.from('habits').select('*');
 const { data: bobStreaks } = await bob.client.from('habit_streaks').select('*');
-check(bobHabits.length === 0 && bobStreaks.length === 0, "the other user sees none of Alice's rows");
+check(
+  bobHabits.length === 0 && bobStreaks.length === 0,
+  "the other user sees none of Alice's rows"
+);
 
 const { error: bobLogError } = await bob.client
   .from('habit_logs')
@@ -69,4 +74,7 @@ const { error: bobLogError } = await bob.client
 check(bobLogError?.code === '42501', "the other user cannot check in on Alice's habit");
 
 const { data: board } = await bob.client.from('leaderboard').select('id');
-check(board.some((row) => row.id === alice.userId), 'leaderboard lists other users');
+check(
+  board.some((row) => row.id === alice.userId),
+  'leaderboard lists other users'
+);

@@ -1,125 +1,105 @@
-import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import { View } from 'react-native';
 
-import { ActivityIndicator } from '~/components/nativewindui/ActivityIndicator';
-import { Button } from '~/components/nativewindui/Button';
-import { Text } from '~/components/nativewindui/Text';
+import { AuthLink } from '~/components/auth/auth-link';
+import { AuthShell } from '~/components/auth/auth-shell';
+import { AppText } from '~/components/ui/app-text';
+import { Button } from '~/components/ui/button';
+import { TextField } from '~/components/ui/text-field';
+import {
+  hasErrors,
+  MIN_PASSWORD_LENGTH,
+  validateEmail,
+  validateFullName,
+  validateNewPassword,
+} from '~/lib/validation';
 import { useUserStore } from '~/store/userStore';
+import { spacing } from '~/theme';
 
 export default function RegisterScreen() {
-  const router = useRouter();
-  const { register, isLoading, clearError } = useUserStore();
-
+  const register = useUserStore((s) => s.register);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [errors, setErrors] = useState<Record<string, string | undefined>>({});
+  const [pending, setPending] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const handleRegister = async () => {
-    // Clear any previous errors
-    clearError();
-
-    // Validation
-    if (!name || !email || !password || !confirmPassword) {
-      Alert.alert('Error', 'Please fill in all fields');
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      Alert.alert('Error', 'Passwords do not match');
-      return;
-    }
-
-    if (password.length < 6) {
-      Alert.alert('Error', 'Password must be at least 6 characters long');
-      return;
-    }
-
+  const submit = async () => {
+    const found = {
+      name: validateFullName(name),
+      email: validateEmail(email),
+      ...validateNewPassword(password, confirm),
+    };
+    setErrors(found);
+    setResult(null);
+    if (hasErrors(found)) return;
+    setPending(true);
     try {
-      await register(email, password, name);
-      Alert.alert('Registration Successful', 'Please check your email to verify your account', [
-        { text: 'OK', onPress: () => router.replace('/auth/login') },
-      ]);
+      // With email confirmation off the session starts at once and the guard opens Today.
+      const needsConfirmation = await register(email, password, name);
+      if (needsConfirmation) {
+        setResult({
+          ok: true,
+          text: `Almost there: open the link we sent to ${email.trim()}, then sign in.`,
+        });
+      }
     } catch (error) {
-      Alert.alert(
-        'Registration Failed',
-        error instanceof Error ? error.message : 'An error occurred during registration'
-      );
+      setResult({ ok: false, text: error instanceof Error ? error.message : 'Sign up failed.' });
+    } finally {
+      setPending(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      className="flex-1">
-      <ScrollView className="flex-1 bg-background">
-        <View className="p-6 pt-12">
-          <View className="mb-10 items-center">
-            <Text className="mb-2 text-3xl font-bold text-primary">Habit Tracker</Text>
-            <Text className="text-center text-lg text-muted-foreground">Create an account</Text>
-          </View>
-
-          <View className="mb-5">
-            <Text className="mb-2 text-sm font-medium">Full Name</Text>
-            <TextInput
-              className="w-full rounded-md border border-input bg-card p-4 text-foreground"
-              placeholder="Enter your full name"
-              value={name}
-              onChangeText={setName}
-            />
-          </View>
-
-          <View className="mb-5">
-            <Text className="mb-2 text-sm font-medium">Email</Text>
-            <TextInput
-              className="w-full rounded-md border border-input bg-card p-4 text-foreground"
-              placeholder="Enter your email"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              value={email}
-              onChangeText={setEmail}
-            />
-          </View>
-
-          <View className="mb-5">
-            <Text className="mb-2 text-sm font-medium">Password</Text>
-            <TextInput
-              className="w-full rounded-md border border-input bg-card p-4 text-foreground"
-              placeholder="Create a password"
-              secureTextEntry
-              value={password}
-              onChangeText={setPassword}
-            />
-          </View>
-
-          <View className="mb-8">
-            <Text className="mb-2 text-sm font-medium">Confirm Password</Text>
-            <TextInput
-              className="w-full rounded-md border border-input bg-card p-4 text-foreground"
-              placeholder="Confirm your password"
-              secureTextEntry
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-            />
-          </View>
-
-          <Button className="mb-4" onPress={handleRegister} disabled={isLoading}>
-            {isLoading ? <ActivityIndicator size="small" color="white" /> : 'Sign Up'}
-          </Button>
-
-          <View className="mb-6 flex-row justify-center">
-            <Text className="text-muted-foreground">Already have an account? </Text>
-            <Link href="/auth/login" asChild>
-              <Text className="text-primary">Sign in</Text>
-            </Link>
-          </View>
-
-          <Text className="mt-6 text-center text-xs text-muted-foreground">
-            By signing up, you agree to our Terms of Service and Privacy Policy
-          </Text>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+    <AuthShell
+      title="Create an account"
+      subtitle="Build habits on your own schedule and keep your streaks.">
+      <View style={{ gap: spacing.md }}>
+        <TextField
+          label="Name"
+          value={name}
+          onChangeText={setName}
+          autoComplete="name"
+          error={errors.name}
+        />
+        <TextField
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+          error={errors.email}
+        />
+        <TextField
+          label="Password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          autoComplete="new-password"
+          textContentType="newPassword"
+          hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+          error={errors.password}
+        />
+        <TextField
+          label="Repeat password"
+          value={confirm}
+          onChangeText={setConfirm}
+          secureTextEntry
+          autoComplete="new-password"
+          onSubmitEditing={submit}
+          error={errors.confirm}
+        />
+        {result ? (
+          <AppText variant="subhead" tone={result.ok ? 'accent' : 'danger'} selectable>
+            {result.text}
+          </AppText>
+        ) : null}
+        <Button title="Create account" size="lg" loading={pending} onPress={submit} />
+      </View>
+      <AuthLink prompt="Already have an account?" label="Sign in" href="/auth/login" />
+    </AuthShell>
   );
 }

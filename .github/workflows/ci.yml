@@ -46,8 +46,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Start Supabase (db, auth, rest, realtime)
-        run: pnpm exec supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,edge-runtime,postgres-meta,storage-api
+      - name: Start Supabase (db, auth, rest, realtime, storage)
+        run: pnpm exec supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,edge-runtime,postgres-meta
       - run: pnpm test:db
       - name: Smoke test through the API
         run: |

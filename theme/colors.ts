@@ -1,71 +1,49 @@
-import { Platform } from 'react-native';
+import { useColorScheme } from 'react-native';
 
-const IOS_SYSTEM_COLORS = {
-  white: 'rgb(255, 255, 255)',
-  black: 'rgb(0, 0, 0)',
-  light: {
-    grey6: 'rgb(242, 242, 247)',
-    grey5: 'rgb(230, 230, 235)',
-    grey4: 'rgb(210, 210, 215)',
-    grey3: 'rgb(199, 199, 204)',
-    grey2: 'rgb(175, 176, 180)',
-    grey: 'rgb(142, 142, 147)',
-    background: 'rgb(242, 242, 247)',
-    foreground: 'rgb(0, 0, 0)',
-    root: 'rgb(255, 255, 255)',
-    card: 'rgb(255, 255, 255)',
-    destructive: 'rgb(255, 56, 43)',
-    primary: 'rgb(0, 123, 254)',
-  },
-  dark: {
-    grey6: 'rgb(21, 21, 24)',
-    grey5: 'rgb(40, 40, 42)',
-    grey4: 'rgb(55, 55, 57)',
-    grey3: 'rgb(70, 70, 73)',
-    grey2: 'rgb(99, 99, 102)',
-    grey: 'rgb(142, 142, 147)',
-    background: 'rgb(0, 0, 0)',
-    foreground: 'rgb(255, 255, 255)',
-    root: 'rgb(0, 0, 0)',
-    card: 'rgb(28, 28, 30)',
-    destructive: 'rgb(254, 67, 54)',
-    primary: 'rgb(3, 133, 255)',
-  },
+// One accent (moss green) on warm, quiet neutrals. `streak` is used only for the flame icon.
+// The app looks the same on iOS, Android and web, so colors are explicit light/dark pairs.
+const light = {
+  background: '#F6F5F1',
+  surface: '#FFFFFF',
+  surfaceMuted: '#EDECE6',
+  text: '#1B1D1A',
+  textSecondary: '#5C625B',
+  textTertiary: '#8C918A',
+  separator: '#E2E1DA',
+  accent: '#2F7D5B',
+  accentSoft: '#E1EFE6',
+  onAccent: '#FFFFFF',
+  streak: '#D9822B',
+  danger: '#B93D2B',
+  dangerSoft: '#F6E3DF',
+  heatEmpty: '#E7E6DF',
+  heatMissed: '#F0DCD5',
+  outerWeb: '#ECEAE3',
 } as const;
 
-const ANDROID_COLORS = {
-  white: 'rgb(255, 255, 255)',
-  black: 'rgb(0, 0, 0)',
-  light: {
-    grey6: 'rgb(249, 249, 255)',
-    grey5: 'rgb(215, 217, 228)',
-    grey4: 'rgb(193, 198, 215)',
-    grey3: 'rgb(113, 119, 134)',
-    grey2: 'rgb(65, 71, 84)',
-    grey: 'rgb(24, 28, 35)',
-    background: 'rgb(249, 249, 255)',
-    foreground: 'rgb(0, 0, 0)',
-    root: 'rgb(255, 255, 255)',
-    card: 'rgb(255, 255, 255)',
-    destructive: 'rgb(186, 26, 26)',
-    primary: 'rgb(0, 112, 233)',
-  },
-  dark: {
-    grey6: 'rgb(16, 19, 27)',
-    grey5: 'rgb(39, 42, 50)',
-    grey4: 'rgb(49, 53, 61)',
-    grey3: 'rgb(54, 57, 66)',
-    grey2: 'rgb(139, 144, 160)',
-    grey: 'rgb(193, 198, 215)',
-    background: 'rgb(0, 0, 0)',
-    foreground: 'rgb(255, 255, 255)',
-    root: 'rgb(0, 0, 0)',
-    card: 'rgb(16, 19, 27)',
-    destructive: 'rgb(147, 0, 10)',
-    primary: 'rgb(3, 133, 255)',
-  },
-} as const;
+const dark: Record<keyof typeof light, string> = {
+  background: '#111412',
+  surface: '#1A1E1B',
+  surfaceMuted: '#242925',
+  text: '#ECEFEA',
+  textSecondary: '#A5ACA4',
+  textTertiary: '#737A72',
+  separator: '#2C322D',
+  accent: '#5DBB8A',
+  accentSoft: '#1E3328',
+  onAccent: '#0C1A12',
+  streak: '#F0A04B',
+  danger: '#F07A63',
+  dangerSoft: '#3A221D',
+  heatEmpty: '#252A26',
+  heatMissed: '#3A2723',
+  outerWeb: '#0B0D0C',
+};
 
-const COLORS = Platform.OS === 'ios' ? IOS_SYSTEM_COLORS : ANDROID_COLORS;
+export type Palette = Record<keyof typeof light, string>;
 
-export { COLORS };
+export const palettes: { light: Palette; dark: Palette } = { light, dark };
+
+export function useColors(): Palette {
+  return useColorScheme() === 'dark' ? palettes.dark : palettes.light;
+}

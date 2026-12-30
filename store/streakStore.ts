@@ -1,12 +1,15 @@
 import { create } from 'zustand';
 
-import { HabitStreak, supabase } from '~/lib/supabase';
+import { supabase } from '~/lib/supabase';
+import type { HabitStreak } from '~/lib/types';
 
 interface StreakState {
   streaksByHabit: Record<string, HabitStreak>;
   error: string | null;
   fetchStreaks: () => Promise<void>;
-  subscribe: (userId: string) => () => void;
+  /** Listens for check-in changes from any device. Returns the cleanup for useEffect. */
+  subscribe: (userId: string, onChange?: () => void) => () => void;
+  reset: () => void;
 }
 
 export const useStreakStore = create<StreakState>((set, get) => ({
@@ -28,14 +31,17 @@ export const useStreakStore = create<StreakState>((set, get) => ({
   },
 
   // Streaks are computed by the habit_streaks view, so any check-in change on any
-  // device just triggers a refetch. Returns the cleanup for useEffect.
-  subscribe: (userId) => {
+  // device just triggers a refetch.
+  subscribe: (userId, onChange) => {
     const channel = supabase
       .channel(`habit-logs:${userId}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'habit_logs', filter: `user_id=eq.${userId}` },
-        () => get().fetchStreaks()
+        () => {
+          get().fetchStreaks();
+          onChange?.();
+        }
       )
       .subscribe();
 
@@ -45,4 +51,6 @@ export const useStreakStore = create<StreakState>((set, get) => ({
       supabase.removeChannel(channel);
     };
   },
+
+  reset: () => set({ streaksByHabit: {}, error: null }),
 }));

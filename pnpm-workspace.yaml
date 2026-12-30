@@ -9,3 +9,7 @@ minimumReleaseAgeExclude:
   - '@supabase/cli-windows-x64@3.6.0'
   - supabase@3.6.0
 nodeLinker: hoisted
+
+allowBuilds:
+  '@parcel/watcher': false
+  supabase: true

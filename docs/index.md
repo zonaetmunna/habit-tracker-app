@@ -2,7 +2,16 @@
 
 Welcome to the Habit Tracker App documentation. This index provides links to all documentation resources for the project.
 
-What runs today is in [how-to-run.md](./how-to-run.md), [architecture.md](./architecture.md) and [features.md](./features.md). The other pages are the original v1 plan; where they differ, `supabase/migrations` is the source of truth for the schema and RLS.
+**Current docs** (match the code):
+
+- [How to run](./how-to-run.md): local stack, seed data, checks, troubleshooting
+- [Deployment](./deployment.md): Supabase project, Android APK, landing page, seeding, rollback, logs, free-plan limits
+- [Features](./features.md): what is done, what was checked and how, what is planned
+- [Architecture](./architecture.md): folder map, data model, flows, design decisions
+
+Everything below is the **original v1 plan**, kept for history. Each of those pages starts with a
+"Historical" note. Where they differ from the code, `supabase/migrations` is the source of truth for
+the schema and RLS.
 
 ## 📚 Project Overview
 
@@ -76,4 +85,4 @@ All documentation should:
 
 ---
 
-Last updated: YYYY-MM-DD
+Last updated: 2026-12-30

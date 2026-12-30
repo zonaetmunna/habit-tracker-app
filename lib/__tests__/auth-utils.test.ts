@@ -1,7 +1,18 @@
-import { resetPassword, signIn, signOut, signUp } from '../auth-utils';
+import {
+  resetPassword,
+  signIn,
+  signOut,
+  signUp,
+  updatePassword,
+  uploadAvatar,
+} from '../auth-utils';
 import { supabase } from '../supabase';
 
-// Mock the supabase client
+jest.mock('expo-linking', () => ({
+  createURL: (path: string) => `habit-tracker://${path.replace(/^\//, '')}`,
+}));
+
+const bucket = { upload: jest.fn(), getPublicUrl: jest.fn() };
 jest.mock('../supabase', () => ({
   supabase: {
     auth: {
@@ -10,134 +21,79 @@ jest.mock('../supabase', () => ({
       signOut: jest.fn(),
       resetPasswordForEmail: jest.fn(),
       updateUser: jest.fn(),
-      getUser: jest.fn(),
-      getSession: jest.fn(),
-      onAuthStateChange: jest.fn(),
     },
-    from: jest.fn().mockReturnThis(),
-    update: jest.fn().mockReturnThis(),
-    eq: jest.fn().mockReturnThis(),
-    select: jest.fn().mockReturnThis(),
-    single: jest.fn(),
-    storage: {
-      from: jest.fn().mockReturnThis(),
-      upload: jest.fn(),
-      getPublicUrl: jest.fn(),
-    },
+    storage: { from: jest.fn(() => bucket) },
   },
 }));
 
+const auth = supabase.auth as unknown as Record<string, jest.Mock>;
+
+beforeEach(() => jest.clearAllMocks());
+
 describe('auth-utils', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
-
-  describe('signUp', () => {
-    it('should sign up a user with email and password', async () => {
-      const mockResponse = { data: { user: { id: '123' } }, error: null };
-      (supabase.auth.signUp as jest.Mock).mockResolvedValue(mockResponse);
-
-      const result = await signUp('test@example.com', 'password123');
-
-      expect(supabase.auth.signUp).toHaveBeenCalledWith({
-        email: 'test@example.com',
-        password: 'password123',
-        options: {
-          data: undefined,
-        },
-      });
-      expect(result).toEqual(mockResponse.data);
+  it('signs up with the name and time zone in the metadata', async () => {
+    auth.signUp.mockResolvedValue({ data: { user: { id: '1' }, session: null }, error: null });
+    await expect(
+      signUp('a@b.co', 'password123', { name: 'Nusrat Jahan', timezone: 'Asia/Dhaka' })
+    ).resolves.toEqual({
+      user: { id: '1' },
+      session: null,
     });
-
-    it('should include the name in metadata when provided', async () => {
-      const mockResponse = { data: { user: { id: '123' } }, error: null };
-      (supabase.auth.signUp as jest.Mock).mockResolvedValue(mockResponse);
-
-      const result = await signUp('test@example.com', 'password123', 'John Doe');
-
-      expect(supabase.auth.signUp).toHaveBeenCalledWith({
-        email: 'test@example.com',
-        password: 'password123',
-        options: {
-          data: { full_name: 'John Doe' },
-        },
-      });
-      expect(result).toEqual(mockResponse.data);
-    });
-
-    it('should throw an error if signup fails', async () => {
-      const mockError = { error: new Error('Signup failed'), data: null };
-      (supabase.auth.signUp as jest.Mock).mockResolvedValue(mockError);
-
-      await expect(signUp('test@example.com', 'password123')).rejects.toThrow('Signup failed');
+    expect(auth.signUp).toHaveBeenCalledWith({
+      email: 'a@b.co',
+      password: 'password123',
+      options: { data: { full_name: 'Nusrat Jahan', timezone: 'Asia/Dhaka' } },
     });
   });
 
-  describe('signIn', () => {
-    it('should sign in a user with email and password', async () => {
-      const mockResponse = { data: { user: { id: '123' }, session: {} }, error: null };
-      (supabase.auth.signInWithPassword as jest.Mock).mockResolvedValue(mockResponse);
+  it('signs up without metadata when no name is given', async () => {
+    auth.signUp.mockResolvedValue({ data: {}, error: null });
+    await signUp('a@b.co', 'password123');
+    expect(auth.signUp.mock.calls[0][0].options).toEqual({ data: undefined });
+  });
 
-      const result = await signIn('test@example.com', 'password123');
-
-      expect(supabase.auth.signInWithPassword).toHaveBeenCalledWith({
-        email: 'test@example.com',
-        password: 'password123',
-      });
-      expect(result).toEqual(mockResponse.data);
+  it('throws Supabase errors', async () => {
+    auth.signInWithPassword.mockResolvedValue({
+      data: null,
+      error: new Error('Invalid login credentials'),
     });
+    await expect(signIn('a@b.co', 'nope')).rejects.toThrow('Invalid login credentials');
+    auth.signOut.mockResolvedValue({ error: new Error('offline') });
+    await expect(signOut()).rejects.toThrow('offline');
+    auth.updateUser.mockResolvedValue({ data: null, error: new Error('weak password') });
+    await expect(updatePassword('x')).rejects.toThrow('weak password');
+  });
 
-    it('should throw an error if signin fails', async () => {
-      const mockError = { error: new Error('Invalid credentials'), data: null };
-      (supabase.auth.signInWithPassword as jest.Mock).mockResolvedValue(mockError);
-
-      await expect(signIn('test@example.com', 'wrong_password')).rejects.toThrow(
-        'Invalid credentials'
-      );
+  it('sends the reset link to the app deep link outside the browser', async () => {
+    auth.resetPasswordForEmail.mockResolvedValue({ error: null });
+    await resetPassword('demo@habits.test');
+    expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('demo@habits.test', {
+      redirectTo: 'habit-tracker://reset-password',
     });
   });
 
-  describe('signOut', () => {
-    it('should sign out the current user', async () => {
-      const mockResponse = { error: null };
-      (supabase.auth.signOut as jest.Mock).mockResolvedValue(mockResponse);
+  it('uploads avatars into the user folder and returns the public URL', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(1767100000000);
+    bucket.upload.mockResolvedValue({ error: null });
+    bucket.getPublicUrl.mockReturnValue({ data: { publicUrl: 'https://cdn/u1/avatar.jpg' } });
+    const data = new ArrayBuffer(4);
 
-      await signOut();
-
-      expect(supabase.auth.signOut).toHaveBeenCalled();
-    });
-
-    it('should throw an error if signout fails', async () => {
-      const mockError = { error: new Error('Signout failed') };
-      (supabase.auth.signOut as jest.Mock).mockResolvedValue(mockError);
-
-      await expect(signOut()).rejects.toThrow('Signout failed');
+    await expect(
+      uploadAvatar('u1', { data, contentType: 'image/jpeg', extension: 'jpg' })
+    ).resolves.toBe('https://cdn/u1/avatar.jpg');
+    expect(supabase.storage.from).toHaveBeenCalledWith('user-avatars');
+    expect(bucket.upload).toHaveBeenCalledWith('u1/avatar-1767100000000.jpg', data, {
+      contentType: 'image/jpeg',
+      cacheControl: '31536000',
     });
   });
 
-  describe('resetPassword', () => {
-    it('should send a password reset email', async () => {
-      const mockResponse = { error: null };
-      (supabase.auth.resetPasswordForEmail as jest.Mock).mockResolvedValue(mockResponse);
-
-      await resetPassword('test@example.com');
-
-      expect(supabase.auth.resetPasswordForEmail).toHaveBeenCalledWith('test@example.com', {
-        redirectTo: 'habit-tracker://reset-password',
-      });
+  it('surfaces a refused upload', async () => {
+    bucket.upload.mockResolvedValue({
+      error: new Error('new row violates row-level security policy'),
     });
-
-    it('should throw an error if reset fails', async () => {
-      const mockError = { error: new Error('Reset failed') };
-      (supabase.auth.resetPasswordForEmail as jest.Mock).mockResolvedValue(mockError);
-
-      await expect(resetPassword('invalid@email')).rejects.toThrow('Reset failed');
-    });
+    await expect(
+      uploadAvatar('u1', { data: new ArrayBuffer(1), contentType: 'image/png', extension: 'png' })
+    ).rejects.toThrow('row-level security');
   });
-
-  // Add more tests for other functions as needed
 });

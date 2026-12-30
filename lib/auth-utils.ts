@@ -1,128 +1,71 @@
+import * as Linking from 'expo-linking';
+
 import { supabase } from './supabase';
 
-/**
- * Sign up a new user with email and password
- * @param email The user's email
- * @param password The user's password
- * @param name Optional user's full name to store as metadata
- */
-export const signUp = async (email: string, password: string, name?: string) => {
+export type SignUpProfile = { name?: string; timezone?: string };
+
+// The handle_new_user trigger reads full_name and timezone from the user metadata.
+export async function signUp(email: string, password: string, profile: SignUpProfile = {}) {
+  const meta: Record<string, string> = {};
+  if (profile.name) meta.full_name = profile.name;
+  if (profile.timezone) meta.timezone = profile.timezone;
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: {
-      data: name ? { full_name: name } : undefined,
-    },
+    options: { data: Object.keys(meta).length ? meta : undefined },
   });
-
   if (error) throw error;
   return data;
-};
+}
 
-/**
- * Sign in an existing user with email and password
- */
-export const signIn = async (email: string, password: string) => {
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  });
-
+export async function signIn(email: string, password: string) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
   return data;
-};
+}
 
-/**
- * Sign out the current user
- */
-export const signOut = async () => {
+export async function signOut() {
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
-};
+}
 
 /**
- * Send a password reset email
+ * Where the reset email sends people: the same site on web, the app's deep link on a phone
+ * (habit-tracker://reset-password in a build). Both must be in the Auth redirect URL allow list.
  */
-export const resetPassword = async (email: string) => {
+export function resetRedirectUrl(): string {
+  if (process.env.EXPO_OS === 'web' && typeof window !== 'undefined') {
+    return `${window.location.origin}/reset-password`;
+  }
+  return Linking.createURL('/reset-password');
+}
+
+export async function resetPassword(email: string) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: 'habit-tracker://reset-password',
+    redirectTo: resetRedirectUrl(),
   });
-
   if (error) throw error;
-};
+}
 
-/**
- * Update a user's password
- */
-export const updatePassword = async (password: string) => {
-  const { data, error } = await supabase.auth.updateUser({
-    password,
-  });
-
+export async function updatePassword(password: string) {
+  const { data, error } = await supabase.auth.updateUser({ password });
   if (error) throw error;
   return data;
-};
+}
+
+export type AvatarFile = { data: ArrayBuffer; contentType: string; extension: string };
 
 /**
- * Update user profile information
+ * Uploads into the public user-avatars bucket. Storage policies only allow writes inside a
+ * folder named after the user's id. Returns the public URL to save on the profile.
  */
-export const updateUserProfile = async (updates: { username?: string; avatar_url?: string }) => {
-  // Get the current user
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) throw new Error('Not authenticated');
-
-  // Update the user profile in the 'profiles' table
-  const { data, error } = await supabase
-    .from('profiles')
-    .update(updates)
-    .eq('id', userData.user.id)
-    .select('*')
-    .single();
-
+export async function uploadAvatar(userId: string, file: AvatarFile): Promise<string> {
+  const path = `${userId}/avatar-${Date.now()}.${file.extension}`;
+  const bucket = supabase.storage.from('user-avatars');
+  const { error } = await bucket.upload(path, file.data, {
+    contentType: file.contentType,
+    cacheControl: '31536000',
+  });
   if (error) throw error;
-  return data;
-};
-
-/**
- * Get the current user session
- */
-export const getSession = async () => {
-  const { data, error } = await supabase.auth.getSession();
-  if (error) throw error;
-  return data.session;
-};
-
-/**
- * Check if the user is authenticated
- */
-export const isAuthenticated = async (): Promise<boolean> => {
-  const session = await getSession();
-  return !!session;
-};
-
-/**
- * Upload a user avatar image
- */
-export const uploadAvatar = async (file: Blob) => {
-  // Get the current user
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) throw new Error('Not authenticated');
-
-  // Generate a unique file name
-  const fileExt = 'jpg'; // Assume jpg for simplicity, adjust as needed
-  const fileName = `${userData.user.id}-${Math.random()}.${fileExt}`;
-  const filePath = `avatars/${fileName}`;
-
-  // Upload the file to Supabase storage
-  const { error: uploadError } = await supabase.storage.from('user-avatars').upload(filePath, file);
-
-  if (uploadError) throw uploadError;
-
-  // Get the public URL for the uploaded avatar
-  const { data } = supabase.storage.from('user-avatars').getPublicUrl(filePath);
-
-  // Update user profile with avatar URL
-  await updateUserProfile({ avatar_url: data.publicUrl });
-
-  return data.publicUrl;
-};
+  return bucket.getPublicUrl(path).data.publicUrl;
+}

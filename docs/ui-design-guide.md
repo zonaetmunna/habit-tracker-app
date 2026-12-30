@@ -1,5 +1,7 @@
 # UI Design Guide
 
+> **Historical (v1 plan).** This page was written before the code and no longer matches it in places (for example SDK versions, NativeWind, setup through the SQL editor, placeholder repo URLs). For the app as it runs today see [how-to-run.md](./how-to-run.md), [deployment.md](./deployment.md), [architecture.md](./architecture.md) and [features.md](./features.md). The schema source of truth is `supabase/migrations`.
+
 ## Design Philosophy
 
 The Habit Tracker app embraces a clean, minimalist design that focuses on functionality while providing delightful user experiences. The design aims to:

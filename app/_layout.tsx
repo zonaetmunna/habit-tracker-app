@@ -1,73 +1,69 @@
-import '../global.css';
 import 'expo-dev-client';
 
-import { ActionSheetProvider } from '@expo/react-native-action-sheet';
-import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
-import { ThemeProvider as NavThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useColorScheme } from 'react-native';
 
-import { ThemeToggle } from '~/components/ThemeToggle';
-import { useAuthGate } from '~/lib/useAuthGate';
-import { useColorScheme, useInitialAndroidBarSync } from '~/lib/useColorScheme';
+import { stackOptions } from '~/components/navigation/stack-options';
+import { WebFrame } from '~/components/navigation/web-frame';
+import { Splash } from '~/components/ui/splash';
 import { useSessionSync } from '~/lib/useSessionSync';
-import { NAV_THEME } from '~/theme';
+import { useUserStore } from '~/store/userStore';
+import { palettes } from '~/theme';
 
-export {
-  // Catch any errors thrown by the Layout component.
-  ErrorBoundary,
-} from 'expo-router';
+export { ErrorBoundary } from 'expo-router';
 
 export default function RootLayout() {
-  useInitialAndroidBarSync();
   useSessionSync();
-  useAuthGate();
-  const { colorScheme, isDarkColorScheme } = useColorScheme();
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const colors = palettes[scheme];
+  const isLoading = useUserStore((state) => state.isLoading);
+  const isAuthenticated = useUserStore((state) => state.isAuthenticated);
+
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: colors.accent,
+      background: colors.background,
+      card: colors.background,
+      text: colors.text,
+      border: colors.separator,
+    },
+  };
 
   return (
-    <>
-      <StatusBar
-        key={`root-status-bar-${isDarkColorScheme ? 'light' : 'dark'}`}
-        style={isDarkColorScheme ? 'light' : 'dark'}
-      />
-      {/* WRAP YOUR APP WITH ANY ADDITIONAL PROVIDERS HERE */}
-      {/* <ExampleProvider> */}
-
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <BottomSheetModalProvider>
-          <ActionSheetProvider>
-            <NavThemeProvider value={NAV_THEME[colorScheme]}>
-              <Stack screenOptions={SCREEN_OPTIONS}>
-                <Stack.Screen name="(drawer)" options={DRAWER_OPTIONS} />
-                <Stack.Screen name="auth" options={AUTH_OPTIONS} />
-                <Stack.Screen name="modal" options={MODAL_OPTIONS} />
-              </Stack>
-            </NavThemeProvider>
-          </ActionSheetProvider>
-        </BottomSheetModalProvider>
-      </GestureHandlerRootView>
-
-      {/* </ExampleProvider> */}
-    </>
+    <ThemeProvider value={navTheme}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <WebFrame>
+        {isLoading ? (
+          <Splash />
+        ) : (
+          <Stack screenOptions={stackOptions(colors)}>
+            <Stack.Protected guard={isAuthenticated}>
+              <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
+              <Stack.Screen
+                name="habit/[id]"
+                options={{ title: '', headerLargeTitleEnabled: false }}
+              />
+              <Stack.Screen
+                name="habit-form"
+                options={{ presentation: 'modal', headerLargeTitleEnabled: false }}
+              />
+            </Stack.Protected>
+            <Stack.Protected guard={!isAuthenticated}>
+              <Stack.Screen name="auth" options={{ headerShown: false }} />
+            </Stack.Protected>
+            <Stack.Screen
+              name="reset-password"
+              options={{ title: 'Set a new password', headerLargeTitleEnabled: false }}
+            />
+            <Stack.Screen name="+not-found" options={{ title: 'Not found' }} />
+          </Stack>
+        )}
+      </WebFrame>
+    </ThemeProvider>
   );
 }
-
-const SCREEN_OPTIONS = {
-  animation: 'ios_from_right', // for android
-} as const;
-
-const DRAWER_OPTIONS = {
-  headerShown: false,
-} as const;
-
-const AUTH_OPTIONS = {
-  headerShown: false,
-} as const;
-
-const MODAL_OPTIONS = {
-  presentation: 'modal',
-  animation: 'fade_from_bottom', // for android
-  title: 'Settings',
-  headerRight: () => <ThemeToggle />,
-} as const;
