@@ -99,22 +99,11 @@ jobs:
         env:
           BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
         run: |
-          put() { npx --yes vercel@69 blob put "$@" --rw-token "$BLOB_READ_WRITE_TOKEN" --access public; }
-          url=$(put "${{ steps.apk.outputs.path }}" --pathname "releases/${{ steps.apk.outputs.file }}" \
-            --content-type application/vnd.android.package-archive --force 2>&1 | grep -o 'https://[^ ]*\.apk' | head -1)
-          test -n "$url"
-          cat > "$RUNNER_TEMP/latest.json" <<JSON
-          {
-            "version": "${{ steps.apk.outputs.version }}",
-            "versionCode": ${{ steps.apk.outputs.code }},
-            "url": "$url",
-            "size": ${{ steps.apk.outputs.size }},
-            "sha256": "${{ steps.apk.outputs.sha256 }}",
-            "minAndroid": "7.0",
-            "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-            "commit": "${{ github.sha }}"
-          }
-          JSON
-          put "$RUNNER_TEMP/latest.json" --pathname latest.json --content-type application/json \
-            --cache-control-max-age 60 --force
-          echo "Published $url"
+          # The Vercel CLI also wants an account login; the Blob SDK needs only the store token.
+          mkdir -p "$RUNNER_TEMP/blob"
+          cp "$GITHUB_WORKSPACE/.github/scripts/publish-apk.mjs" "$RUNNER_TEMP/blob/"
+          cd "$RUNNER_TEMP/blob"
+          npm init -y > /dev/null
+          npm install --silent --no-audit --no-fund @vercel/blob@3.0.1
+          node publish-apk.mjs "${{ steps.apk.outputs.path }}" "${{ steps.apk.outputs.file }}" \
+            "${{ steps.apk.outputs.version }}" "${{ steps.apk.outputs.code }}" "${{ github.sha }}"

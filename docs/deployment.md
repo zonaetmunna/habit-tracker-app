@@ -53,6 +53,19 @@ there is no web version to host.
    the version, versionCode, URL, size in bytes, SHA-256, minimum Android version, publish time
    and commit. The landing page reads `latest.json`, so publishing needs no site deploy.
 
+The upload uses `.github/scripts/publish-apk.mjs` with the `@vercel/blob` SDK, not the Vercel CLI:
+the CLI also asks for an account login even when it has the store token, which CI doesn't have.
+The same script works from a laptop:
+
+```bash
+mkdir -p /tmp/blob && cp .github/scripts/publish-apk.mjs /tmp/blob && cd /tmp/blob
+npm init -y >/dev/null && npm install @vercel/blob@3.0.1
+BLOB_READ_WRITE_TOKEN=... node publish-apk.mjs <apk> <file name> <version> <versionCode> <commit>
+```
+
+Release 2.0.0 was published this way from the maintainer's machine, from the APK that the
+`mobile-v2.0.0` tag run built and signed, because that run still used the CLI.
+
 Run the workflow by hand (Actions > Android APK > Run workflow) to get a test APK without
 publishing it. A full build takes about 25-30 minutes, most of it Gradle.
 
