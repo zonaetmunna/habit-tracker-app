@@ -73,7 +73,12 @@ jobs:
           file="habit-tracker-$version.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/$file"
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$apksigner" verify --print-certs "$RUNNER_TEMP/$file" | grep -E 'Signer #1 certificate DN'
+          certs=$("$apksigner" verify --print-certs "$RUNNER_TEMP/$file")
+          echo "$certs"
+          if echo "$certs" | grep -q 'CN=Android Debug'; then
+            echo "::error::The APK is signed with the debug key, not the upload key"
+            exit 1
+          fi
           {
             echo "file=$file"
             echo "path=$RUNNER_TEMP/$file"
